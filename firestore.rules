@@ -1,0 +1,313 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isSignedIn()
+        && request.auth.uid == userId
+        && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isDateStr(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isPaymentMethod(val) {
+      return val is string && val in ['Cash', 'JazzCash', 'EasyPaisa', 'Bank Transfer'];
+    }
+
+    function isOptionalProof(data, key) {
+      return !(key in data) || (data[key] is string && data[key].size() <= 180000);
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidWorkspace(data, userId) {
+      return data.keys().hasAll(['ownerId', 'businessName', 'currency', 'enabledPaymentMethods', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'businessName', 'currency', 'exchangeRate', 'exchangeRateUpdatedAt', 'exchangeRateSource',
+          'logoDataUrl', 'enabledPaymentMethods', 'customExpenseCategories', 'securityPinHash',
+          'openingCash', 'openingBank', 'openingWallets', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && data.businessName is string && data.businessName.size() >= 1 && data.businessName.size() <= 80
+        && data.currency is string && data.currency in ['Rs', 'USD']
+        && (!('exchangeRate' in data) || (data.exchangeRate is number && data.exchangeRate >= 1 && data.exchangeRate <= 100000))
+        && isOptionalString(data, 'exchangeRateUpdatedAt', 64)
+        && (!('exchangeRateSource' in data) || (data.exchangeRateSource is string && data.exchangeRateSource in ['Auto', 'Manual']))
+        && data.enabledPaymentMethods is list && data.enabledPaymentMethods.size() >= 1 && data.enabledPaymentMethods.size() <= 4
+        && isPaymentMethod(data.enabledPaymentMethods[0])
+        && (
+          !('customExpenseCategories' in data)
+          || (
+            data.customExpenseCategories is list
+            && data.customExpenseCategories.size() <= 25
+            && (data.customExpenseCategories.size() == 0 || data.customExpenseCategories[0] is string)
+          )
+        )
+        && isOptionalProof(data, 'logoDataUrl')
+        && isOptionalString(data, 'securityPinHash', 128)
+        && (!('openingCash' in data) || (data.openingCash is number && data.openingCash >= 0 && data.openingCash <= 1000000000))
+        && (!('openingBank' in data) || (data.openingBank is number && data.openingBank >= 0 && data.openingBank <= 1000000000))
+        && (!('openingWallets' in data) || (data.openingWallets is number && data.openingWallets >= 0 && data.openingWallets <= 1000000000))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProduct(data, userId) {
+      return data.keys().hasAll(['ownerId', 'sku', 'name', 'category', 'buyPrice', 'sellPrice', 'stock', 'reorderThreshold', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'sku', 'name', 'category', 'buyPrice', 'sellPrice', 'stock', 'reorderThreshold', 'createdAt', 'updatedAt'])
+        && data.ownerId == userId
+        && data.sku is string && data.sku.size() >= 1 && data.sku.size() <= 40
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.buyPrice is number && data.buyPrice >= 0 && data.buyPrice <= 100000000
+        && data.sellPrice is number && data.sellPrice >= 0 && data.sellPrice <= 100000000
+        && data.stock is number && data.stock >= 0 && data.stock <= 10000000
+        && data.reorderThreshold is number && data.reorderThreshold >= 0 && data.reorderThreshold <= 1000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSale(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'productId', 'productName', 'buyPrice', 'sellPrice',
+          'quantity', 'discount', 'totalAmount', 'profit', 'paymentMethod', 'saleDate', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'productId', 'productName', 'buyPrice', 'sellPrice',
+          'quantity', 'discount', 'totalAmount', 'profit', 'paymentMethod',
+          'proofImage', 'notes', 'saleDate', 'createdAt'
+        ])
+        && data.ownerId == userId
+        && isValidId(data.productId)
+        && data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 100
+        && data.buyPrice is number && data.buyPrice >= 0 && data.buyPrice <= 100000000
+        && data.sellPrice is number && data.sellPrice >= 0 && data.sellPrice <= 100000000
+        && data.quantity is number && data.quantity > 0 && data.quantity <= 1000000
+        && data.discount is number && data.discount >= 0 && data.discount <= 100000000
+        && data.totalAmount is number && data.totalAmount >= 0 && data.totalAmount <= 1000000000
+        && data.profit is number && data.profit >= -1000000000 && data.profit <= 1000000000
+        && isPaymentMethod(data.paymentMethod)
+        && isOptionalProof(data, 'proofImage')
+        && isOptionalString(data, 'notes', 300)
+        && isDateStr(data.saleDate)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidExpense(data, userId) {
+      return data.keys().hasAll(['ownerId', 'category', 'title', 'amount', 'fineAmount', 'date', 'deadline', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'category', 'title', 'amount', 'fineAmount', 'date', 'deadline',
+          'status', 'paymentMethod', 'paidAtDate', 'proofImage', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId == userId
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.amount is number && data.amount >= 0 && data.amount <= 1000000000
+        && data.fineAmount is number && data.fineAmount >= 0 && data.fineAmount <= 100000000
+        && isDateStr(data.date)
+        && isDateStr(data.deadline)
+        && data.status is string && data.status in ['Paid', 'Unpaid', 'Late Paid']
+        && (!('paymentMethod' in data) || isPaymentMethod(data.paymentMethod))
+        && isOptionalString(data, 'paidAtDate', 20)
+        && isOptionalProof(data, 'proofImage')
+        && isOptionalString(data, 'notes', 300)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVendor(data, userId) {
+      return data.keys().hasAll(['ownerId', 'vendorName', 'itemDescription', 'totalAmount', 'paidAmount', 'dueDate', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'vendorName', 'itemDescription', 'totalAmount', 'paidAmount', 'dueDate', 'status', 'createdAt', 'updatedAt'])
+        && data.ownerId == userId
+        && data.vendorName is string && data.vendorName.size() >= 1 && data.vendorName.size() <= 100
+        && data.itemDescription is string && data.itemDescription.size() >= 1 && data.itemDescription.size() <= 200
+        && data.totalAmount is number && data.totalAmount > 0 && data.totalAmount <= 1000000000
+        && data.paidAmount is number && data.paidAmount >= 0 && data.paidAmount <= data.totalAmount
+        && isDateStr(data.dueDate)
+        && data.status is string && data.status in ['Unpaid', 'Partial', 'Paid']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVendorPayment(data, userId, vendorId) {
+      return data.keys().hasAll(['ownerId', 'vendorId', 'amount', 'paymentMethod', 'paymentDate', 'createdAt'])
+        && data.keys().hasOnly(['ownerId', 'vendorId', 'amount', 'paymentMethod', 'paymentDate', 'proofImage', 'notes', 'createdAt'])
+        && data.ownerId == userId
+        && data.vendorId == vendorId
+        && data.amount is number && data.amount > 0 && data.amount <= 1000000000
+        && isPaymentMethod(data.paymentMethod)
+        && isDateStr(data.paymentDate)
+        && isOptionalProof(data, 'proofImage')
+        && isOptionalString(data, 'notes', 250)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAck(data, userId) {
+      return data.keys().hasAll(['ownerId', 'notifKey', 'seenAt'])
+        && data.keys().hasOnly(['ownerId', 'notifKey', 'seenAt'])
+        && data.ownerId == userId
+        && data.notifKey is string && data.notifKey.size() >= 1 && data.notifKey.size() <= 140
+        && data.seenAt is timestamp;
+    }
+
+    // User Workspace Document (PII / Settings strictly owner-only)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isVerifiedOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidWorkspace(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isVerifiedOwner(userId)
+        && isValidWorkspace(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'businessName', 'currency', 'exchangeRate', 'exchangeRateUpdatedAt', 'exchangeRateSource',
+          'logoDataUrl', 'enabledPaymentMethods', 'customExpenseCategories', 'securityPinHash',
+          'openingCash', 'openingBank', 'openingWallets', 'updatedAt'
+        ]);
+      allow delete: if false;
+
+      // Inventory Products
+      match /products/{productId} {
+        allow get: if isValidId(userId) && isValidId(productId) && isVerifiedOwner(userId);
+        allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(productId)
+          && isVerifiedOwner(userId)
+          && isValidProduct(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(productId)
+          && isVerifiedOwner(userId)
+          && isValidProduct(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'sku', 'name', 'category', 'buyPrice', 'sellPrice', 'stock', 'reorderThreshold', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(productId) && isVerifiedOwner(userId);
+      }
+
+      // Cash Sales (Linked atomically to inventory product existence)
+      match /sales/{saleId} {
+        allow get: if isValidId(userId) && isValidId(saleId) && isVerifiedOwner(userId);
+        allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(saleId)
+          && isVerifiedOwner(userId)
+          && isValidSale(incoming(), userId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId)/products/$(incoming().productId));
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(saleId) && isVerifiedOwner(userId);
+      }
+
+      // Operational Expenses & Bills
+      match /expenses/{expenseId} {
+        allow get: if isValidId(userId) && isValidId(expenseId) && isVerifiedOwner(userId);
+        allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(expenseId)
+          && isVerifiedOwner(userId)
+          && isValidExpense(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(expenseId)
+          && isVerifiedOwner(userId)
+          && isValidExpense(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'category', 'title', 'amount', 'fineAmount', 'date', 'deadline',
+            'status', 'paymentMethod', 'paidAtDate', 'proofImage', 'notes', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(expenseId) && isVerifiedOwner(userId);
+      }
+
+      // Vendor Payables
+      match /vendors/{vendorId} {
+        allow get: if isValidId(userId) && isValidId(vendorId) && isVerifiedOwner(userId);
+        allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(vendorId)
+          && isVerifiedOwner(userId)
+          && isValidVendor(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(vendorId)
+          && isVerifiedOwner(userId)
+          && isValidVendor(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'vendorName', 'itemDescription', 'totalAmount', 'paidAmount', 'dueDate', 'status', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(vendorId) && isVerifiedOwner(userId);
+
+        // Vendor Payment History Subcollection (Master Gate verified against parent vendor)
+        match /payments/{paymentId} {
+          allow get: if isValidId(userId) && isValidId(vendorId) && isValidId(paymentId) && isVerifiedOwner(userId);
+          allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+          allow create: if isValidId(userId)
+            && isValidId(vendorId)
+            && isValidId(paymentId)
+            && isVerifiedOwner(userId)
+            && isValidVendorPayment(incoming(), userId, vendorId)
+            && incoming().createdAt == request.time
+            && exists(/databases/$(database)/documents/users/$(userId)/vendors/$(vendorId));
+          allow update: if false;
+          allow delete: if isValidId(userId) && isValidId(vendorId) && isValidId(paymentId) && isVerifiedOwner(userId);
+        }
+      }
+
+      // Notification Acknowledgements
+      match /notificationAcks/{ackId} {
+        allow get: if isValidId(userId) && isValidId(ackId) && isVerifiedOwner(userId);
+        allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create, update: if isValidId(userId)
+          && isValidId(ackId)
+          && isVerifiedOwner(userId)
+          && isValidAck(incoming(), userId)
+          && incoming().seenAt == request.time;
+        allow delete: if isValidId(userId) && isValidId(ackId) && isVerifiedOwner(userId);
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "BrandKrafte Finance Management System",
+  "description": "Executive Financial Dashboard and business finance operations suite for real-time cash flow, billing, credit recovery, expense analytics, inventory, and financial reporting.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

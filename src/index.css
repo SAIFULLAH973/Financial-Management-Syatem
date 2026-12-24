@@ -1,0 +1,152 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Poppins", "Inter", system-ui, -apple-system, sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "Inter", system-ui, -apple-system, sans-serif;
+
+  --color-navy-950: #0F172A;
+  --color-navy-900: #131F36;
+  --color-navy-800: #1E293B;
+  --color-teal-700: #0F766E;
+  --color-teal-600: #0D9488;
+  --color-teal-500: #14B8A6;
+  --color-amber-500: #F59E0B;
+  --color-success-600: #16A34A;
+  --color-danger-600: #DC2626;
+  --color-canvas: #F8FAFC;
+  --color-muted: #64748B;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    color: #0F172A;
+    background-color: #F8FAFC;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.bk-card {
+  background-color: #FFFFFF;
+  border-radius: 16px;
+  border: 1px solid rgba(226, 232, 240, 0.85);
+  box-shadow: 0 4px 24px -8px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.03);
+}
+
+.bk-card-hero {
+  background: linear-gradient(135deg, #0F766E 0%, #0D9488 52%, #14B8A6 100%);
+  border-radius: 16px;
+  box-shadow: 0 12px 28px -10px rgba(15, 118, 110, 0.48), 0 4px 10px -4px rgba(15, 23, 42, 0.12);
+}
+
+.bk-sidebar {
+  background: linear-gradient(180deg, #0B1324 0%, #0F172A 48%, #1E293B 100%);
+}
+
+.bk-btn-primary {
+  background: linear-gradient(135deg, #0F766E 0%, #14B8A6 100%);
+  color: #FFFFFF;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px -2px rgba(15, 118, 110, 0.32);
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 150ms ease, filter 150ms ease;
+}
+
+.bk-btn-primary:hover:not(:disabled) {
+  filter: brightness(1.06);
+  box-shadow: 0 6px 16px -2px rgba(15, 118, 110, 0.42);
+  transform: translateY(-1px);
+}
+
+.bk-btn-primary:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.bk-input {
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid #E2E8F0;
+  background-color: #FFFFFF;
+  padding: 0.55rem 0.85rem;
+  font-size: 0.84rem;
+  color: #0F172A;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.bk-input:focus {
+  outline: none;
+  border-color: #14B8A6;
+  box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.16);
+}
+
+/* Smooth subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.45);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.6);
+}
+
+@page {
+  size: A4;
+  margin: 12mm 12mm 16mm 12mm;
+  @bottom-right {
+    content: "Page " counter(page) " of " counter(pages);
+    font-family: "Inter", system-ui, sans-serif;
+    font-size: 8.5pt;
+    color: #475569;
+  }
+}
+
+@media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  html, body {
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+  }
+  aside, header, .no-print, .md\:hidden {
+    display: none !important;
+  }
+  main {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+  }
+  .print-report-doc {
+    display: block !important;
+    width: 100% !important;
+  }
+  .print-report-doc table {
+    border-collapse: collapse !important;
+    width: 100% !important;
+    page-break-inside: auto;
+  }
+  .print-report-doc thead {
+    display: table-header-group;
+  }
+  .print-report-doc tr {
+    page-break-inside: avoid;
+    page-break-after: auto;
+  }
+}

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="512" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B1324" />
+      <stop offset="55%" stop-color="#0F172A" />
+      <stop offset="100%" stop-color="#1E293B" />
+    </linearGradient>
+    <linearGradient id="markGrad" x1="128" y1="96" x2="384" y2="416" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#14B8A6" />
+      <stop offset="100%" stop-color="#0F766E" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bgGrad)" />
+  <rect x="44" y="44" width="424" height="424" rx="84" fill="#14B8A6" fill-opacity="0.1" stroke="#14B8A6" stroke-opacity="0.24" stroke-width="6" />
+  <path d="M148 122C148 110.954 156.954 102 168 102H286C336 102 368 130 368 171C368 197 352 218 327 229C360 239 380 264 380 299C380 348 342 380 284 380H168C156.954 380 148 371.046 148 360V122Z" fill="url(#markGrad)" />
+  <path d="M206 156H276C300 156 314 167 314 184C314 201 300 212 276 212H206V156Z" fill="#0F172A" />
+  <path d="M206 259H282C308 259 323 272 323 292C323 312 308 326 282 326H206V259Z" fill="#0F172A" />
+</svg>

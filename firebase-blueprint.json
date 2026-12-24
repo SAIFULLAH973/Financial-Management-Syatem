@@ -1,0 +1,160 @@
+{
+  "entities": {
+    "UserWorkspace": {
+      "title": "UserWorkspace",
+      "description": "Business settings and configuration for a BrandKrafte user account.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "businessName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "currency": { "type": "string", "enum": ["Rs", "USD"] },
+        "logoDataUrl": { "type": "string", "maxLength": 180000 },
+        "enabledPaymentMethods": { "type": "array", "description": "Enabled payment channels (max 4)." },
+        "customExpenseCategories": { "type": "array", "description": "User-defined expense categories (max 25)." },
+        "securityPinHash": { "type": "string", "maxLength": 128 },
+        "openingCash": { "type": "number" },
+        "openingBank": { "type": "number" },
+        "openingWallets": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "businessName", "currency", "enabledPaymentMethods", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Inventory product with buy/sell pricing and live stock tracking.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "sku": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "buyPrice": { "type": "number" },
+        "sellPrice": { "type": "number" },
+        "stock": { "type": "number" },
+        "reorderThreshold": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "sku", "name", "category", "buyPrice", "sellPrice", "stock", "reorderThreshold", "createdAt", "updatedAt"]
+    },
+    "CashSale": {
+      "title": "CashSale",
+      "description": "Direct cash sale record linked to inventory stock.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "productId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "productName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "buyPrice": { "type": "number" },
+        "sellPrice": { "type": "number" },
+        "quantity": { "type": "number" },
+        "discount": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "profit": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["Cash", "JazzCash", "EasyPaisa", "Bank Transfer"] },
+        "proofImage": { "type": "string", "maxLength": 180000 },
+        "notes": { "type": "string", "maxLength": 300 },
+        "saleDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "productId", "productName", "buyPrice", "sellPrice", "quantity", "discount", "totalAmount", "profit", "paymentMethod", "saleDate", "createdAt"]
+    },
+    "Expense": {
+      "title": "Expense",
+      "description": "Operational expense/bill with deadline, fine, and receipt proof.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "amount": { "type": "number" },
+        "fineAmount": { "type": "number" },
+        "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "deadline": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "status": { "type": "string", "enum": ["Paid", "Unpaid", "Late Paid"] },
+        "paymentMethod": { "type": "string", "enum": ["Cash", "JazzCash", "EasyPaisa", "Bank Transfer"] },
+        "paidAtDate": { "type": "string", "maxLength": 20 },
+        "proofImage": { "type": "string", "maxLength": 180000 },
+        "notes": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "category", "title", "amount", "fineAmount", "date", "deadline", "status", "createdAt", "updatedAt"]
+    },
+    "VendorPayable": {
+      "title": "VendorPayable",
+      "description": "Vendor purchase payable with remaining balance and due date.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "vendorName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "itemDescription": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "totalAmount": { "type": "number" },
+        "paidAmount": { "type": "number" },
+        "dueDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "status": { "type": "string", "enum": ["Unpaid", "Partial", "Paid"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "vendorName", "itemDescription", "totalAmount", "paidAmount", "dueDate", "status", "createdAt", "updatedAt"]
+    },
+    "VendorPayment": {
+      "title": "VendorPayment",
+      "description": "Individual installment payment made toward a vendor payable.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "vendorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "amount": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["Cash", "JazzCash", "EasyPaisa", "Bank Transfer"] },
+        "paymentDate": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "proofImage": { "type": "string", "maxLength": 180000 },
+        "notes": { "type": "string", "maxLength": 250 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "vendorId", "amount", "paymentMethod", "paymentDate", "createdAt"]
+    },
+    "NotificationAck": {
+      "title": "NotificationAck",
+      "description": "Dismissed/acknowledged notification marker for a user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "notifKey": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "seenAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "notifKey", "seenAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserWorkspace" },
+      "description": "Per-user BrandKrafte business configuration and opening balances."
+    },
+    "/users/{userId}/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Per-user inventory items with buy/sell price and stock counts."
+    },
+    "/users/{userId}/sales/{saleId}": {
+      "schema": { "$ref": "#/entities/CashSale" },
+      "description": "Per-user direct cash sales log with server timestamps and payment proof."
+    },
+    "/users/{userId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/Expense" },
+      "description": "Per-user operational expenses and bills with deadlines, fines, and receipt proof."
+    },
+    "/users/{userId}/vendors/{vendorId}": {
+      "schema": { "$ref": "#/entities/VendorPayable" },
+      "description": "Per-user vendor payable accounts."
+    },
+    "/users/{userId}/vendors/{vendorId}/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/VendorPayment" },
+      "description": "Payment history subcollection for a vendor payable."
+    },
+    "/users/{userId}/notificationAcks/{ackId}": {
+      "schema": { "$ref": "#/entities/NotificationAck" },
+      "description": "Read/dismissed notification markers."
+    }
+  }
+}
