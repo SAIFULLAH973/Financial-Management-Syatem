@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   onAuthStateChanged,
   signInWithPopup,
@@ -433,6 +433,20 @@ function BrandKrafteApp() {
       setManualSyncing(false);
     }
   };
+
+  const restoredLogoForUidRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!uid || !workspace) return;
+    if (restoredLogoForUidRef.current === uid) return;
+    if ((workspace.logoDataUrl || '').trim()) {
+      restoredLogoForUidRef.current = uid;
+      return;
+    }
+    restoredLogoForUidRef.current = uid;
+    void updateWorkspaceSettings(uid, { logoDataUrl: DEFAULT_BRAND_LOGO_URL }).catch(() => {
+      // Non-fatal: effectiveWorkspace still displays DEFAULT_BRAND_LOGO_URL
+    });
+  }, [uid, workspace]);
 
   const effectiveWorkspace: WorkspaceSettings = useMemo(() => {
     setActiveExchangeRate(liveExchangeRate);

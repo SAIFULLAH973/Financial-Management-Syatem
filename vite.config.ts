@@ -91,6 +91,21 @@ export default defineConfig(() => {
               },
             },
             {
+              urlPattern: /\/(?:favicon[^/]*|icon\.svg|apple-touch-icon\.png|pwa-[^/]+\.png|manifest\.json)(?:\?.*)?$/i,
+              handler: 'NetworkFirst',
+              options: {
+                cacheName: 'app-icons-cache',
+                networkTimeoutSeconds: 4,
+                expiration: {
+                  maxEntries: 20,
+                  maxAgeSeconds: 60 * 60 * 24 * 7,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
               urlPattern: /\.(?:png|jpg|jpeg|svg|gif|webp|ico|woff2?)$/i,
               handler: 'CacheFirst',
               options: {

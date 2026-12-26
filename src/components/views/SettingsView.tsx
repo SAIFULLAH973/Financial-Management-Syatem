@@ -28,6 +28,7 @@ import {
   normalizeExchangeRate,
 } from '../../utils/formatters';
 import { ProofUpload } from '../ProofUpload';
+import { DEFAULT_BRAND_LOGO_URL } from '../../services/cloudinaryService';
 import { clearFormDraft, loadFormDraft, saveFormDraft } from '../../services/offlineDb';
 import { useReportUnsavedChanges } from '../../hooks/useUnsavedChanges';
 
@@ -332,30 +333,56 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </div>
         </div>
 
-        <ProofUpload
-          label="Business Logo"
-          folder="logos"
-          value={logoDataUrl}
-          showOpenLink={false}
-          onChange={(nextUrl) => {
-            setLogoDataUrl(nextUrl);
-            void onSaveSettings({ logoDataUrl: nextUrl ?? '' })
-              .then(() => {
-                setSaveMessage({
-                  text: nextUrl
-                    ? 'Business logo uploaded to Cloudinary and saved across the app.'
-                    : 'Business logo removed.',
-                  ok: true,
+        <div className="space-y-2">
+          <ProofUpload
+            label="Business Logo"
+            folder="logos"
+            value={logoDataUrl}
+            showOpenLink={false}
+            onChange={(nextUrl) => {
+              setLogoDataUrl(nextUrl);
+              void onSaveSettings({ logoDataUrl: nextUrl ?? '' })
+                .then(() => {
+                  setSaveMessage({
+                    text: nextUrl
+                      ? 'Business logo uploaded to Cloudinary and saved across the app.'
+                      : 'Business logo removed.',
+                    ok: true,
+                  });
+                })
+                .catch((err) => {
+                  setSaveMessage({
+                    text: err instanceof Error ? err.message : 'Could not save logo URL.',
+                    ok: false,
+                  });
                 });
-              })
-              .catch((err) => {
-                setSaveMessage({
-                  text: err instanceof Error ? err.message : 'Could not save logo URL.',
-                  ok: false,
-                });
-              });
-          }}
-        />
+            }}
+          />
+          {!logoDataUrl && (
+            <button
+              type="button"
+              onClick={() => {
+                setLogoDataUrl(DEFAULT_BRAND_LOGO_URL);
+                void onSaveSettings({ logoDataUrl: DEFAULT_BRAND_LOGO_URL })
+                  .then(() => {
+                    setSaveMessage({
+                      text: 'Default BrandKrafte BK logo restored and saved.',
+                      ok: true,
+                    });
+                  })
+                  .catch((err) => {
+                    setSaveMessage({
+                      text: err instanceof Error ? err.message : 'Could not restore default logo.',
+                      ok: false,
+                    });
+                  });
+              }}
+              className="text-[12px] font-semibold text-[#0F766E] hover:underline cursor-pointer"
+            >
+              Restore default BK logo
+            </button>
+          )}
+        </div>
 
         {/* Currency & Exchange Rate */}
         <div className="pt-4 border-t border-slate-100 space-y-4">
