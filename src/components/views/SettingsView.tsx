@@ -336,6 +336,7 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           label="Business Logo"
           folder="logos"
           value={logoDataUrl}
+          showOpenLink={false}
           onChange={(nextUrl) => {
             setLogoDataUrl(nextUrl);
             void onSaveSettings({ logoDataUrl: nextUrl ?? '' })
@@ -392,25 +393,19 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
                 Exchange Rate (1 USD = PKR)
               </label>
               <div className="flex items-center gap-2">
-                <div className="relative flex-1">
-                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[12px] font-semibold text-[#64748B]">
-                    Rs
-                  </span>
-                  <input
-                    type="number"
-                    min="1"
-                    max="100000"
-                    step="0.01"
-                    value={rateInput}
-                    onChange={(e) => {
-                      setRateInput(e.target.value);
-                      setRateSource('Manual');
-                      setRateNotice(null);
-                    }}
-                    className="bk-input pl-9 tabular-nums font-semibold"
-                    placeholder="280"
-                  />
-                </div>
+                <input
+                  type="number"
+                  min="1"
+                  max="100000"
+                  step="0.01"
+                  value={rateInput}
+                  onChange={(e) => {
+                    setRateInput(e.target.value);
+                    setRateSource('Manual');
+                    setRateNotice(null);
+                  }}
+                  className="bk-input flex-1 tabular-nums font-semibold"
+                />
                 <button
                   type="button"
                   onClick={handleManualRateBlurOrApply}

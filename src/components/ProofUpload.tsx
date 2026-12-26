@@ -11,6 +11,7 @@ interface ProofUploadProps {
   value?: string;
   folder?: CloudinaryFolder;
   required?: boolean;
+  showOpenLink?: boolean;
   onChange: (imageUrl: string | undefined) => void;
 }
 
@@ -19,6 +20,7 @@ export const ProofUpload: React.FC<ProofUploadProps> = ({
   value,
   folder = 'bills',
   required = false,
+  showOpenLink = true,
   onChange,
 }) => {
   const [busy, setBusy] = useState(false);
@@ -74,7 +76,7 @@ export const ProofUpload: React.FC<ProofUploadProps> = ({
               <span className="block text-[12.5px] font-semibold text-[#16A34A] truncate">
                 {value.startsWith('https://') ? 'Uploaded to Cloudinary' : 'Image attached'}
               </span>
-              {value.startsWith('http') && (
+              {showOpenLink && value.startsWith('http') && (
                 <a
                   href={value}
                   target="_blank"

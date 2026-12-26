@@ -289,35 +289,44 @@ export const InventoryView: React.FC<InventoryViewProps> = ({
                 {isEditing ? (
                   <div className="space-y-2.5 pt-2 border-t border-slate-200/70">
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      <input
-                        type="number"
-                        step="any"
-                        placeholder={`Buy (${getCurrencySymbol(currency)})`}
-                        value={editBuy}
-                        onChange={(e) => setEditBuy(e.target.value)}
-                        className="bk-input py-1.5 text-[12.5px] tabular-nums"
-                      />
-                      <input
-                        type="number"
-                        step="any"
-                        placeholder={`Sell (${getCurrencySymbol(currency)})`}
-                        value={editSell}
-                        onChange={(e) => setEditSell(e.target.value)}
-                        className="bk-input py-1.5 text-[12.5px] tabular-nums"
-                      />
-                      <input
-                        type="number"
-                        placeholder="Stock"
-                        value={editStock}
-                        onChange={(e) => setEditStock(e.target.value)}
-                        className="bk-input py-1.5 text-[12.5px] tabular-nums"
-                      />
-                      <input
-                        placeholder="Vendor name"
-                        value={editVendor}
-                        onChange={(e) => setEditVendor(e.target.value)}
-                        className="bk-input py-1.5 text-[12.5px]"
-                      />
+                      <label className="block">
+                        <span className="block text-[11px] font-medium text-[#64748B] mb-1">Buy Price</span>
+                        <input
+                          type="number"
+                          step="any"
+                          value={editBuy}
+                          onChange={(e) => setEditBuy(e.target.value)}
+                          className="bk-input py-1.5 text-[12.5px] tabular-nums"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="block text-[11px] font-medium text-[#64748B] mb-1">Sell Price</span>
+                        <input
+                          type="number"
+                          step="any"
+                          value={editSell}
+                          onChange={(e) => setEditSell(e.target.value)}
+                          className="bk-input py-1.5 text-[12.5px] tabular-nums"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="block text-[11px] font-medium text-[#64748B] mb-1">Stock</span>
+                        <input
+                          type="number"
+                          value={editStock}
+                          onChange={(e) => setEditStock(e.target.value)}
+                          className="bk-input py-1.5 text-[12.5px] tabular-nums"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="block text-[11px] font-medium text-[#64748B] mb-1">Vendor</span>
+                        <input
+                          placeholder="Vendor name"
+                          value={editVendor}
+                          onChange={(e) => setEditVendor(e.target.value)}
+                          className="bk-input py-1.5 text-[12.5px]"
+                        />
+                      </label>
                     </div>
                     <ProofUpload
                       label="Product Image"

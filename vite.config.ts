@@ -15,6 +15,9 @@ export default defineConfig(() => {
         manifestFilename: 'manifest.json',
         includeAssets: [
           'icon.svg',
+          'favicon.ico',
+          'favicon.png',
+          'favicon-32x32.png',
           'apple-touch-icon.png',
           'pwa-192x192.png',
           'pwa-512x512.png',
@@ -27,7 +30,7 @@ export default defineConfig(() => {
           description:
             'Offline-first executive financial dashboard and business finance operations suite for cash sales, expenses, vendor payables, inventory margins, and reporting.',
           theme_color: '#0F172A',
-          background_color: '#0F172A',
+          background_color: '#FFFFFF',
           display: 'standalone',
           start_url: '/',
           scope: '/',
