@@ -54,7 +54,7 @@ export const MiniSparkline: React.FC<{
   height?: number;
 }> = ({ values, color = '#14B8A6', height = 28 }) => {
   const safeVals = values.length >= 2 ? values : [10, 14, 12, 18, 16, 22];
-  const width = 92;
+  const width = 72;
   const max = Math.max(...safeVals);
   const min = Math.min(...safeVals);
   const span = Math.max(1, max - min);
@@ -65,7 +65,7 @@ export const MiniSparkline: React.FC<{
   const gradId = `sp-${color.replace('#', '')}-${height}`;
 
   return (
-    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="overflow-visible shrink-0" aria-hidden="true">
+    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} className="overflow-hidden max-w-full shrink-0" aria-hidden="true">
       <defs>
         <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor={color} stopOpacity="0.28" />
@@ -163,11 +163,11 @@ export const MultiLineComparisonChart: React.FC<MultiLineChartProps> = ({
   const profitPts = displayData.map((d, i) => ({ x: getX(i), y: getY(d.profit) }));
 
   return (
-    <div className="relative w-full">
+    <div className="relative w-full min-w-0 overflow-hidden">
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        className="w-full overflow-visible select-none"
-        style={{ height }}
+        className="w-full h-auto block overflow-hidden select-none"
+        style={{ maxHeight: height }}
         role="img"
         aria-label="Income, Expense, and Profit smooth area chart"
       >
@@ -285,9 +285,9 @@ export const MultiLineComparisonChart: React.FC<MultiLineChartProps> = ({
 
       {hoverIdx !== null && displayData[hoverIdx] && (
         <div
-          className="pointer-events-none absolute top-3 z-20 rounded-xl border border-slate-200/80 bg-white/95 backdrop-blur-sm px-3.5 py-2.5 shadow-xl text-[12px] min-w-[165px]"
+          className="pointer-events-none absolute top-3 z-20 rounded-xl border border-slate-200/80 bg-white/95 backdrop-blur-sm px-3 py-2 shadow-xl text-[11.5px] sm:text-[12px] min-w-[140px] max-w-[calc(100%-16px)]"
           style={{
-            left: `${Math.min(68, Math.max(8, (hoverIdx / Math.max(1, displayData.length - 1)) * 66))}%`,
+            left: `${Math.min(58, Math.max(4, (hoverIdx / Math.max(1, displayData.length - 1)) * 56))}%`,
           }}
         >
           <div className="font-display font-bold text-[#0F172A] mb-1.5">{displayData[hoverIdx].label}</div>
@@ -398,8 +398,8 @@ export const CategoryBarChart: React.FC<CategoryBarChartProps> = ({
   const barAreaH = showChannelIcons ? height - 62 : height - 44;
 
   return (
-    <div className="w-full" style={{ minHeight: height }}>
-      <div className="relative flex items-end justify-around gap-3 px-2 pt-7" style={{ height: barAreaH + 28 }}>
+    <div className="w-full min-w-0 overflow-hidden" style={{ minHeight: height }}>
+      <div className="relative flex items-end justify-around gap-1.5 sm:gap-3 px-1 sm:px-2 pt-7" style={{ height: barAreaH + 28 }}>
         {/* Light dashed horizontal backdrop lines */}
         <div className="pointer-events-none absolute inset-x-0 top-7 bottom-0 flex flex-col justify-between">
           {[0, 1, 2, 3].map((idx) => (
@@ -419,14 +419,15 @@ export const CategoryBarChart: React.FC<CategoryBarChartProps> = ({
               onMouseEnter={() => setHovered(item.label)}
               onMouseLeave={() => setHovered(null)}
               onClick={() => onSelect?.(item.label)}
-              className={`relative z-10 flex-1 max-w-[78px] h-full flex flex-col items-center justify-end group ${
+              className={`relative z-10 flex-1 min-w-0 max-w-[78px] h-full flex flex-col items-center justify-end group ${
                 onSelect ? 'cursor-pointer' : ''
               }`}
             >
               <span
-                className={`mb-1.5 text-[11px] font-semibold tabular-nums whitespace-nowrap transition-colors ${
+                className={`mb-1.5 text-[9.5px] sm:text-[11px] font-semibold tabular-nums max-w-full truncate transition-colors ${
                   isH ? 'text-[#0F172A]' : 'text-[#64748B]'
                 }`}
+                title={formatMoney(item.value, currency, exchangeRate)}
               >
                 {formatMoney(item.value, currency, exchangeRate)}
               </span>
@@ -446,11 +447,11 @@ export const CategoryBarChart: React.FC<CategoryBarChartProps> = ({
       </div>
 
       {/* Labels row below baseline */}
-      <div className="flex items-center justify-around gap-3 px-2 pt-3">
+      <div className="flex items-center justify-around gap-1.5 sm:gap-3 px-1 sm:px-2 pt-3">
         {items.map((item) => (
-          <div key={`lbl-${item.label}`} className="flex-1 max-w-[96px] flex items-center justify-center gap-1.5 min-w-0">
-            {showChannelIcons && renderChannelIcon(item.label)}
-            <span className="text-[11.5px] font-medium text-[#475569] truncate">
+          <div key={`lbl-${item.label}`} className="flex-1 max-w-[96px] flex items-center justify-center gap-1 min-w-0">
+            {showChannelIcons && <span className="shrink-0">{renderChannelIcon(item.label)}</span>}
+            <span className="text-[10.5px] sm:text-[11.5px] font-medium text-[#475569] truncate">
               {item.label === 'Bank Transfer' ? 'Bank' : item.label}
             </span>
           </div>
@@ -492,9 +493,9 @@ export const ExpenseDonutChart: React.FC<DonutProps> = ({
   const activeItem = items.find((i) => i.label === hovered);
 
   return (
-    <div className="flex flex-col sm:flex-row items-center gap-6">
-      <div className="relative shrink-0">
-        <svg width="188" height="188" viewBox="0 0 188 188" role="img" aria-label="Expense breakdown donut chart">
+    <div className="flex flex-col xl:flex-row items-center gap-4 xl:gap-5 min-w-0">
+      <div className="relative shrink-0 max-w-full">
+        <svg width="176" height="176" viewBox="0 0 188 188" className="max-w-full h-auto" role="img" aria-label="Expense breakdown donut chart">
           <circle cx="94" cy="94" r={radius} fill="none" stroke="#F1F5F9" strokeWidth={strokeW} />
           {items.map((item) => {
             const pct = item.value / total;
@@ -522,16 +523,16 @@ export const ExpenseDonutChart: React.FC<DonutProps> = ({
           })}
         </svg>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-5">
-          <span className="font-display text-[17px] font-bold text-[#0F172A] tabular-nums leading-tight">
+          <span className="font-display text-[15px] sm:text-[16px] font-bold text-[#0F172A] tabular-nums leading-tight break-words max-w-[104px]">
             {activeItem ? `${Math.round((activeItem.value / total) * 100)}%` : formatMoney(total, currency, exchangeRate)}
           </span>
-          <span className="text-[11px] font-medium text-[#64748B] truncate max-w-[100px] mt-0.5">
+          <span className="text-[10.5px] font-medium text-[#64748B] truncate max-w-[96px] mt-0.5">
             {activeItem ? activeItem.label : centerLabel}
           </span>
         </div>
       </div>
 
-      <div className="flex-1 w-full space-y-2.5 text-[12.5px]">
+      <div className="flex-1 w-full min-w-0 space-y-2 text-[12px] sm:text-[12.5px]">
         {items.map((item) => {
           const pct = Math.round((item.value / total) * 100);
           const isH = hovered === item.label;
@@ -540,20 +541,20 @@ export const ExpenseDonutChart: React.FC<DonutProps> = ({
               key={item.label}
               onMouseEnter={() => setHovered(item.label)}
               onMouseLeave={() => setHovered(null)}
-              className={`flex items-center justify-between gap-3 rounded-xl px-2.5 py-1.5 transition-colors cursor-default ${
+              className={`flex items-center justify-between gap-2 rounded-xl px-2 py-1.5 min-w-0 transition-colors cursor-default ${
                 isH ? 'bg-slate-50' : ''
               }`}
             >
-              <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex items-center gap-2 min-w-0 flex-1">
                 <span
                   className="w-2.5 h-2.5 rounded-full shrink-0"
                   style={{ backgroundColor: item.color }}
                 />
                 <span className="text-[#0F172A] font-medium truncate">{item.label}</span>
               </div>
-              <div className="flex items-center gap-3 tabular-nums shrink-0">
-                <span className="text-[#0F172A] font-semibold">{formatMoney(item.value, currency, exchangeRate)}</span>
-                <span className="text-[11.5px] font-bold text-[#14B8A6] w-9 text-right">{pct}%</span>
+              <div className="flex items-center gap-2 tabular-nums shrink-0">
+                <span className="text-[#0F172A] font-semibold whitespace-nowrap">{formatMoney(item.value, currency, exchangeRate)}</span>
+                <span className="text-[11px] font-bold text-[#14B8A6] w-8 text-right">{pct}%</span>
               </div>
             </div>
           );

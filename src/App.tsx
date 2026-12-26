@@ -89,6 +89,7 @@ import {
   setActiveExchangeRate,
 } from './utils/formatters';
 import { BrandLogo } from './components/BrandLogo';
+import { DEFAULT_BRAND_LOGO_URL } from './services/cloudinaryService';
 import { DashboardView } from './components/views/DashboardView';
 import { SalesView } from './components/views/SalesView';
 import { ExpensesView } from './components/views/ExpensesView';
@@ -438,6 +439,7 @@ function BrandKrafteApp() {
     const base = workspace ?? buildDefaultWorkspace(uid || 'guest');
     return {
       ...base,
+      logoDataUrl: (base.logoDataUrl || '').trim() || DEFAULT_BRAND_LOGO_URL,
       currency: liveCurrency,
       exchangeRate: liveExchangeRate,
       exchangeRateUpdatedAt: liveRateUpdatedAt,
@@ -689,7 +691,12 @@ function BrandKrafteApp() {
         <div className="relative w-full max-w-md bk-card overflow-hidden">
           {/* Deep Navy Accent Top Band */}
           <div className="bk-sidebar px-8 pt-8 pb-7">
-            <BrandLogo businessName="BrandKrafte" tone="light" subtitle="FINANCE SUITE" />
+            <BrandLogo
+              businessName="BrandKrafte"
+              logoDataUrl={DEFAULT_BRAND_LOGO_URL}
+              tone="light"
+              subtitle="FINANCE SUITE"
+            />
             <h1 className="font-display text-[22px] font-bold text-white tracking-tight mt-5">
               Finance Management System
             </h1>
@@ -747,7 +754,7 @@ function BrandKrafteApp() {
   }
 
   return (
-    <div className="min-h-screen flex bg-[#F8FAFC] text-[#0F172A]">
+    <div className="min-h-screen flex bg-[#F8FAFC] text-[#0F172A] overflow-x-hidden">
       {mobileMenuOpen && (
         <div
           className="fixed inset-0 z-40 bg-slate-950/55 backdrop-blur-[2px] lg:hidden"
@@ -857,18 +864,18 @@ function BrandKrafteApp() {
       </aside>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-30 h-[68px] bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 shrink-0">
-          <div className="flex items-center gap-3 min-w-0">
+      <div className="flex-1 flex flex-col min-w-0 overflow-x-hidden">
+        <header className="sticky top-0 z-30 h-[64px] sm:h-[68px] bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden rounded-xl border border-slate-200 p-2 text-[#0F172A] hover:bg-slate-50 cursor-pointer"
+              className="lg:hidden rounded-xl border border-slate-200 p-2 text-[#0F172A] hover:bg-slate-50 cursor-pointer shrink-0"
             >
               <Menu className="w-4 h-4" />
             </button>
             <div className="min-w-0 leading-tight">
-              <h1 className="font-display text-[18px] sm:text-[21px] font-bold text-[#0F172A] tracking-tight truncate">
+              <h1 className="font-display text-[15.5px] sm:text-[21px] font-bold text-[#0F172A] tracking-tight truncate">
                 {activeNav.title}
               </h1>
               <p className="hidden sm:block text-[12px] text-[#64748B] truncate mt-0.5">
@@ -879,7 +886,7 @@ function BrandKrafteApp() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
             {/* Sync / Connectivity Status Pill */}
             <div
               title={
@@ -954,14 +961,24 @@ function BrandKrafteApp() {
               type="button"
               onClick={() => handleNavigate('settings')}
               title="Business Profile & Settings"
-              className="cursor-pointer rounded-xl px-1.5 py-1 hover:bg-slate-50 transition-colors"
+              className="cursor-pointer rounded-xl px-1 sm:px-1.5 py-1 hover:bg-slate-50 transition-colors max-w-[140px] sm:max-w-none shrink-0"
             >
-              <BrandLogo
-                compact
-                tone="dark"
-                businessName={effectiveWorkspace.businessName}
-                logoDataUrl={effectiveWorkspace.logoDataUrl}
-              />
+              <span className="hidden sm:block">
+                <BrandLogo
+                  compact
+                  tone="dark"
+                  businessName={effectiveWorkspace.businessName}
+                  logoDataUrl={effectiveWorkspace.logoDataUrl}
+                />
+              </span>
+              <span className="block sm:hidden">
+                <BrandLogo
+                  compact
+                  tone="dark"
+                  businessName=""
+                  logoDataUrl={effectiveWorkspace.logoDataUrl}
+                />
+              </span>
             </button>
           </div>
         </header>
@@ -994,7 +1011,7 @@ function BrandKrafteApp() {
           )}
         </div>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-7 max-w-[1520px] w-full mx-auto">
+        <main className="flex-1 p-3.5 sm:p-6 lg:p-7 max-w-[1520px] w-full min-w-0 overflow-x-hidden mx-auto">
           {activeModule === 'dashboard' && (
             <DashboardView
               workspace={effectiveWorkspace}

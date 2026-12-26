@@ -19,10 +19,13 @@
 }
 
 @layer base {
-  html {
+  html,
+  body {
     font-family: var(--font-sans);
     color: #0F172A;
     background-color: #F8FAFC;
+    overflow-x: hidden;
+    max-width: 100vw;
   }
 
   h1, h2, h3, h4, .font-display {
@@ -39,12 +42,18 @@
   border-radius: 16px;
   border: 1px solid rgba(226, 232, 240, 0.85);
   box-shadow: 0 4px 24px -8px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.03);
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
 }
 
 .bk-card-hero {
   background: linear-gradient(135deg, #0F766E 0%, #0D9488 52%, #14B8A6 100%);
   border-radius: 16px;
   box-shadow: 0 12px 28px -10px rgba(15, 118, 110, 0.48), 0 4px 10px -4px rgba(15, 23, 42, 0.12);
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
 }
 
 .bk-sidebar {

@@ -38,6 +38,8 @@ interface SalesViewProps {
       proofImage?: string;
       notes?: string;
       saleDate: string;
+      invoiceNo?: string;
+      customerName?: string;
     }
   ) => Promise<void>;
   onDeleteSale: (sale: CashSaleRecord) => Promise<void>;
@@ -66,6 +68,8 @@ export const SalesView: React.FC<SalesViewProps> = ({
   const [discount, setDiscount] = useState('0');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(enabledMethods[0]);
   const [saleDate, setSaleDate] = useState(getTodayISO());
+  const [invoiceNo, setInvoiceNo] = useState('');
+  const [customerName, setCustomerName] = useState('');
   const [notes, setNotes] = useState('');
   const [proofImage, setProofImage] = useState<string | undefined>(undefined);
   const [submitting, setSubmitting] = useState(false);
@@ -135,6 +139,8 @@ export const SalesView: React.FC<SalesViewProps> = ({
     setDiscount('0');
     setPaymentMethod(enabledMethods[0]);
     setSaleDate(getTodayISO());
+    setInvoiceNo('');
+    setCustomerName('');
     setNotes('');
     setProofImage(undefined);
     setError(null);
@@ -191,6 +197,8 @@ export const SalesView: React.FC<SalesViewProps> = ({
         proofImage,
         notes,
         saleDate,
+        invoiceNo: invoiceNo.trim() || undefined,
+        customerName: customerName.trim() || undefined,
       });
       resetForm();
       setModalOpen(false);
@@ -227,46 +235,46 @@ export const SalesView: React.FC<SalesViewProps> = ({
 
       {/* Top Summary Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bk-card p-5">
-          <div className="flex items-center gap-3">
+        <div className="bk-card p-4 sm:p-5 min-w-0 overflow-hidden">
+          <div className="flex items-center gap-3 min-w-0">
             <span className="w-10 h-10 rounded-full bg-teal-50 text-[#0F766E] flex items-center justify-center shrink-0">
               <CircleDollarSign className="w-5 h-5" />
             </span>
-            <span className="text-[13px] font-medium text-[#64748B]">Total Cash Sales</span>
+            <span className="text-[13px] font-medium text-[#64748B] truncate">Total Cash Sales</span>
           </div>
-          <div className="mt-3 font-display text-[23px] font-bold text-[#0F172A] tabular-nums">
+          <div className="mt-3 font-display text-[20px] sm:text-[22px] font-bold text-[#0F172A] tabular-nums leading-tight break-words">
             {formatMoney(totalSalesRev, currency, exchangeRate)}
           </div>
         </div>
 
-        <div className="bk-card p-5">
-          <div className="flex items-center gap-3">
+        <div className="bk-card p-4 sm:p-5 min-w-0 overflow-hidden">
+          <div className="flex items-center gap-3 min-w-0">
             <span className="w-10 h-10 rounded-full bg-emerald-50 text-[#16A34A] flex items-center justify-center shrink-0">
               <TrendingUp className="w-5 h-5" />
             </span>
-            <span className="text-[13px] font-medium text-[#64748B]">Net Sales Profit</span>
+            <span className="text-[13px] font-medium text-[#64748B] truncate">Net Sales Profit</span>
           </div>
-          <div className="mt-3 font-display text-[23px] font-bold text-[#16A34A] tabular-nums">
+          <div className="mt-3 font-display text-[20px] sm:text-[22px] font-bold text-[#16A34A] tabular-nums leading-tight break-words">
             {formatMoney(totalSalesProfit, currency, exchangeRate)}
           </div>
         </div>
 
-        <div className="bk-card p-5">
-          <div className="flex items-center gap-3">
+        <div className="bk-card p-4 sm:p-5 min-w-0 overflow-hidden">
+          <div className="flex items-center gap-3 min-w-0">
             <span className="w-10 h-10 rounded-full bg-amber-50 text-[#D97706] flex items-center justify-center shrink-0">
               <ShoppingBag className="w-5 h-5" />
             </span>
-            <span className="text-[13px] font-medium text-[#64748B]">Units Sold</span>
+            <span className="text-[13px] font-medium text-[#64748B] truncate">Units Sold</span>
           </div>
-          <div className="mt-3 font-display text-[23px] font-bold text-[#0F172A] tabular-nums">
+          <div className="mt-3 font-display text-[20px] sm:text-[22px] font-bold text-[#0F172A] tabular-nums leading-tight break-words">
             {totalUnits} units
           </div>
         </div>
       </div>
 
-      {/* Full-Width Sales Ledger Table */}
-      <section className="bk-card p-6">
-        <div className="flex items-center justify-between gap-2 mb-4">
+      {/* Full-Width Sales Ledger Table (Desktop) + Cards (Mobile) */}
+      <section className="bk-card p-4 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
           <h3 className="font-display text-[16px] font-bold text-[#0F172A]">
             Cash Sales Ledger ({sales.length})
           </h3>
@@ -281,11 +289,64 @@ export const SalesView: React.FC<SalesViewProps> = ({
           )}
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Mobile Cards */}
+        <div className="md:hidden space-y-3">
+          {sales.map((sale) => (
+            <div key={sale.id} className="rounded-xl border border-slate-200/80 bg-slate-50/40 p-3.5 space-y-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="font-semibold text-[14px] text-[#0F172A] break-words">{sale.productName}</div>
+                  <div className="text-[11.5px] text-[#64748B] truncate">
+                    {sale.invoiceNo || `INV-${sale.id.slice(-6).toUpperCase()}`}
+                    {sale.customerName ? ` · ${sale.customerName}` : ''}
+                  </div>
+                  {sale.notes && <div className="text-[11px] text-[#94A3B8] break-words">{sale.notes}</div>}
+                </div>
+                <StatusLabel status={sale.paymentMethod === 'Cash' ? 'Paid' : sale.paymentMethod} />
+              </div>
+              <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-200/60 text-[11.5px] tabular-nums">
+                <div>
+                  <span className="block text-[#64748B]">Qty</span>
+                  <span className="font-semibold text-[#0F172A]">{sale.quantity}</span>
+                </div>
+                <div>
+                  <span className="block text-[#64748B]">Total</span>
+                  <span className="font-semibold text-[#0F172A]">{formatMoney(sale.totalAmount, currency, exchangeRate)}</span>
+                </div>
+                <div className="text-right">
+                  <span className="block text-[#64748B]">Profit</span>
+                  <span className="font-bold text-[#16A34A]">+{formatMoney(sale.profit, currency, exchangeRate)}</span>
+                </div>
+              </div>
+              <div className="flex items-center justify-between gap-2 pt-1">
+                <span className="text-[11px] text-[#64748B]">{formatTimestamp(sale.createdAt, sale.saleDate)}</span>
+                <div className="flex items-center gap-1.5">
+                  {sale.proofImage && <ProofLightboxButton dataUrl={sale.proofImage} label="Proof" />}
+                  <button
+                    type="button"
+                    onClick={() => onDeleteSale(sale)}
+                    title="Delete sale and restore stock"
+                    className="rounded-lg border border-red-100 bg-white p-1.5 text-[#DC2626] cursor-pointer"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          ))}
+          {sales.length === 0 && (
+            <div className="py-10 text-center text-[13px] text-[#94A3B8]">
+              No cash sales recorded yet. Tap <strong className="text-[#0F172A]">+ Enter New Sale</strong> to begin.
+            </div>
+          )}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
-                <th className="py-3 pr-3">Product</th>
+                <th className="py-3 pr-3">Product & Customer</th>
                 <th className="py-3 px-3 text-right">Qty</th>
                 <th className="py-3 px-3 text-right">Total Amount</th>
                 <th className="py-3 px-3 text-right">Profit</th>
@@ -300,7 +361,11 @@ export const SalesView: React.FC<SalesViewProps> = ({
                 <tr key={sale.id} className="hover:bg-slate-50/70 transition-colors">
                   <td className="py-3.5 pr-3">
                     <div className="font-semibold text-[#0F172A]">{sale.productName}</div>
-                    {sale.notes && <div className="text-[11.5px] text-[#64748B]">{sale.notes}</div>}
+                    <div className="text-[11.5px] text-[#64748B]">
+                      {sale.invoiceNo || `INV-${sale.id.slice(-6).toUpperCase()}`}
+                      {sale.customerName ? ` · ${sale.customerName}` : ''}
+                    </div>
+                    {sale.notes && <div className="text-[11px] text-[#94A3B8]">{sale.notes}</div>}
                   </td>
                   <td className="py-3.5 px-3 text-right text-[#475569] tabular-nums">{sale.quantity}</td>
                   <td className="py-3.5 px-3 text-right font-semibold text-[#0F172A] tabular-nums whitespace-nowrap">
@@ -373,7 +438,32 @@ export const SalesView: React.FC<SalesViewProps> = ({
             </select>
           </div>
 
-          <div className="grid grid-cols-2 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label className="block text-[12px] font-semibold text-[#334155] mb-1.5">
+                Invoice No (Optional)
+              </label>
+              <input
+                value={invoiceNo}
+                onChange={(e) => setInvoiceNo(e.target.value)}
+                placeholder="Auto generated"
+                className="bk-input"
+              />
+            </div>
+            <div>
+              <label className="block text-[12px] font-semibold text-[#334155] mb-1.5">
+                Customer Name (Optional)
+              </label>
+              <input
+                value={customerName}
+                onChange={(e) => setCustomerName(e.target.value)}
+                placeholder="Walk-in Customer"
+                className="bk-input"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label className="block text-[12px] font-semibold text-[#334155] mb-1.5">
                 Sell Price ({getCurrencySymbol(currency)})
@@ -409,7 +499,7 @@ export const SalesView: React.FC<SalesViewProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label className="block text-[12px] font-semibold text-[#334155] mb-1.5">
                 Payment Method
@@ -458,6 +548,7 @@ export const SalesView: React.FC<SalesViewProps> = ({
                   ? `${paymentMethod} Screenshot Proof`
                   : 'Bank Transfer Screenshot Proof (Optional)'
               }
+              folder="sales"
               value={proofImage}
               onChange={setProofImage}
             />

@@ -31,6 +31,7 @@ import {
   getTodayISO,
   loadCachedCurrencyConfig,
 } from '../utils/formatters';
+import { DEFAULT_BRAND_LOGO_URL } from './cloudinaryService';
 import { enqueueOfflineUpload } from './offlineDb';
 
 function isCurrentlyOffline(): boolean {
@@ -76,6 +77,7 @@ export function buildDefaultWorkspace(uid: string): WorkspaceSettings {
   return {
     ownerId: uid,
     businessName: 'BrandKrafte',
+    logoDataUrl: DEFAULT_BRAND_LOGO_URL,
     currency: cfg.currency,
     exchangeRate: cfg.exchangeRate,
     exchangeRateUpdatedAt: cfg.exchangeRateUpdatedAt,
@@ -105,6 +107,7 @@ export async function ensureWorkspaceExists(uid: string): Promise<void> {
       const docPayload: Record<string, unknown> = {
         ownerId: uid,
         businessName: 'BrandKrafte',
+        logoDataUrl: DEFAULT_BRAND_LOGO_URL,
         currency: cfg.currency,
         exchangeRate: cfg.exchangeRate,
         exchangeRateSource: cfg.exchangeRateSource,
@@ -169,20 +172,25 @@ export async function createProduct(
   const id = generateSafeId('prod');
   const path = `users/${uid}/products/${id}`;
   try {
-    await commitOfflineSafe(
-      setDoc(doc(db, 'users', uid, 'products', id), {
-        ownerId: uid,
-        sku: input.sku.trim().slice(0, 40),
-        name: input.name.trim().slice(0, 100),
-        category: input.category.trim().slice(0, 60) || 'General',
-        buyPrice: Math.max(0, Number(input.buyPrice) || 0),
-        sellPrice: Math.max(0, Number(input.sellPrice) || 0),
-        stock: Math.max(0, Number(input.stock) || 0),
-        reorderThreshold: Math.max(0, Number(input.reorderThreshold) || 5),
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      })
-    );
+    const prodPayload: Record<string, unknown> = {
+      ownerId: uid,
+      sku: input.sku.trim().slice(0, 40),
+      name: input.name.trim().slice(0, 100),
+      category: input.category.trim().slice(0, 60) || 'General',
+      buyPrice: Math.max(0, Number(input.buyPrice) || 0),
+      sellPrice: Math.max(0, Number(input.sellPrice) || 0),
+      stock: Math.max(0, Number(input.stock) || 0),
+      reorderThreshold: Math.max(0, Number(input.reorderThreshold) || 5),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+    if (input.vendorName && input.vendorName.trim()) {
+      prodPayload.vendorName = input.vendorName.trim().slice(0, 100);
+    }
+    if (input.imageUrl && input.imageUrl.trim()) {
+      prodPayload.imageUrl = input.imageUrl.trim();
+    }
+    await commitOfflineSafe(setDoc(doc(db, 'users', uid, 'products', id), prodPayload));
     return id;
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, path);
@@ -231,6 +239,8 @@ export async function recordCashSale(
     proofImage?: string;
     notes?: string;
     saleDate?: string;
+    invoiceNo?: string;
+    customerName?: string;
   }
 ): Promise<string> {
   const saleId = generateSafeId('sale');
@@ -253,6 +263,12 @@ export async function recordCashSale(
     createdAt: serverTimestamp(),
   };
 
+  if (input.invoiceNo && input.invoiceNo.trim()) {
+    payload.invoiceNo = input.invoiceNo.trim().slice(0, 60);
+  }
+  if (input.customerName && input.customerName.trim()) {
+    payload.customerName = input.customerName.trim().slice(0, 100);
+  }
   if (input.proofImage) payload.proofImage = input.proofImage;
   if (input.notes && input.notes.trim()) payload.notes = input.notes.trim().slice(0, 300);
 
@@ -311,6 +327,8 @@ export async function createExpense(
     paymentMethod?: PaymentMethod;
     proofImage?: string;
     notes?: string;
+    billNo?: string;
+    paidTo?: string;
   }
 ): Promise<string> {
   const id = generateSafeId('exp');
@@ -331,6 +349,12 @@ export async function createExpense(
   if (input.status !== 'Unpaid') {
     payload.paymentMethod = input.paymentMethod || 'Cash';
     payload.paidAtDate = getTodayISO();
+  }
+  if (input.billNo && input.billNo.trim()) {
+    payload.billNo = input.billNo.trim().slice(0, 60);
+  }
+  if (input.paidTo && input.paidTo.trim()) {
+    payload.paidTo = input.paidTo.trim().slice(0, 100);
   }
   if (input.proofImage) payload.proofImage = input.proofImage;
   if (input.notes && input.notes.trim()) payload.notes = input.notes.trim().slice(0, 300);
@@ -393,6 +417,8 @@ export async function createVendorPayable(
     dueDate: string;
     paymentMethod?: PaymentMethod;
     proofImage?: string;
+    phone?: string;
+    address?: string;
   }
 ): Promise<string> {
   const vendorId = generateSafeId('vnd');
@@ -402,8 +428,7 @@ export async function createVendorPayable(
   const status = paid >= total ? 'Paid' : paid > 0 ? 'Partial' : 'Unpaid';
 
   try {
-    const batch = writeBatch(db);
-    batch.set(doc(db, 'users', uid, 'vendors', vendorId), {
+    const vendorPayload: Record<string, unknown> = {
       ownerId: uid,
       vendorName: input.vendorName.trim().slice(0, 100),
       itemDescription: input.itemDescription.trim().slice(0, 200),
@@ -413,7 +438,15 @@ export async function createVendorPayable(
       status,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
-    });
+    };
+    if (input.phone && input.phone.trim()) {
+      vendorPayload.phone = input.phone.trim().slice(0, 40);
+    }
+    if (input.address && input.address.trim()) {
+      vendorPayload.address = input.address.trim().slice(0, 200);
+    }
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'users', uid, 'vendors', vendorId), vendorPayload);
 
     if (paid > 0) {
       const payId = generateSafeId('vpay');

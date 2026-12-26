@@ -31,7 +31,7 @@ export const Modal: React.FC<ModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/55 backdrop-blur-[2px] p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0F172A]/55 backdrop-blur-[2px] p-2.5 sm:p-4 overflow-y-auto"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
@@ -40,13 +40,13 @@ export const Modal: React.FC<ModalProps> = ({
         className={`w-full ${maxWidthClass} rounded-2xl border border-slate-200 bg-white shadow-2xl overflow-hidden my-auto`}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-slate-100 px-6 py-4 bg-gradient-to-r from-[#F8FAFC] to-white">
+        <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-4 sm:px-6 py-3.5 sm:py-4 bg-gradient-to-r from-[#F8FAFC] to-white">
           <div className="min-w-0">
-            <h3 className="font-display text-[16px] font-bold text-[#0F172A] truncate">
+            <h3 className="font-display text-[15px] sm:text-[16px] font-bold text-[#0F172A] break-words">
               {title}
             </h3>
             {subtitle && (
-              <p className="text-[12px] text-[#64748B] mt-0.5">{subtitle}</p>
+              <p className="text-[11.5px] sm:text-[12px] text-[#64748B] mt-0.5">{subtitle}</p>
             )}
           </div>
           <button
@@ -58,7 +58,7 @@ export const Modal: React.FC<ModalProps> = ({
             <X className="w-5 h-5" />
           </button>
         </div>
-        <div className="p-6 max-h-[82vh] overflow-y-auto">{children}</div>
+        <div className="p-4 sm:p-6 max-h-[82dvh] overflow-y-auto">{children}</div>
       </div>
     </div>
   );

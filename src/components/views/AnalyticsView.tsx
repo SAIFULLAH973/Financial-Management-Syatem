@@ -167,8 +167,8 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
           Deep-dive profit trends, channel income sources, and top-performing products.
         </p>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="inline-flex flex-wrap rounded-full border border-slate-200 bg-white p-1 shadow-xs">
+        <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
+          <div className="inline-flex flex-wrap gap-0.5 rounded-2xl sm:rounded-full border border-slate-200 bg-white p-1 shadow-xs max-w-full">
             {(
               [
                 { id: 'today', label: 'Today' },
@@ -182,7 +182,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
                 key={btn.id}
                 type="button"
                 onClick={() => setPreset(btn.id)}
-                className={`px-3.5 py-1.5 text-[12px] font-semibold rounded-full transition-all whitespace-nowrap cursor-pointer ${
+                className={`px-2.5 sm:px-3.5 py-1.5 text-[11.5px] sm:text-[12px] font-semibold rounded-xl sm:rounded-full transition-all whitespace-nowrap cursor-pointer ${
                   preset === btn.id
                     ? 'bg-gradient-to-r from-[#0F766E] to-[#14B8A6] text-white shadow-sm'
                     : 'text-[#64748B] hover:text-[#0F172A]'
@@ -194,19 +194,19 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
           </div>
 
           {preset === 'custom' && (
-            <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[12px]">
+            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[12px] max-w-full">
               <input
                 type="date"
                 value={customStart}
                 onChange={(e) => setCustomStart(e.target.value)}
-                className="text-[#0F172A] focus:outline-none"
+                className="text-[#0F172A] focus:outline-none min-w-0"
               />
               <span className="text-[#94A3B8]">to</span>
               <input
                 type="date"
                 value={customEnd}
                 onChange={(e) => setCustomEnd(e.target.value)}
-                className="text-[#0F172A] focus:outline-none"
+                className="text-[#0F172A] focus:outline-none min-w-0"
               />
             </div>
           )}
@@ -214,72 +214,72 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
       </div>
 
       {/* 4 Top Cards (Net Profit Highlighted Gradient) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bk-card p-5">
-          <div className="flex items-center gap-3">
-            <span className="w-10 h-10 rounded-full bg-teal-50 text-[#0F766E] flex items-center justify-center shrink-0">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <div className="bk-card p-4 sm:p-5 min-w-0 overflow-hidden">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-teal-50 text-[#0F766E] flex items-center justify-center shrink-0">
               <CircleDollarSign className="w-5 h-5" />
             </span>
-            <span className="text-[13px] font-medium text-[#64748B]">Total Income</span>
+            <span className="text-[13px] font-medium text-[#64748B] truncate">Total Income</span>
           </div>
-          <div className="mt-4 font-display text-[24px] font-bold text-[#0F172A] tabular-nums">
+          <div className="mt-3.5 font-display text-[20px] sm:text-[22px] font-bold text-[#0F172A] tabular-nums leading-tight break-words">
             {formatMoney(totalIncome, currency, exchangeRate)}
           </div>
-          <div className="mt-2 flex items-center justify-between">
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-[#16A34A]">
-              <TrendingUp className="w-3 h-3" /> {filteredSales.length} sales
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 min-w-0">
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-[#16A34A] whitespace-nowrap">
+              <TrendingUp className="w-3 h-3 shrink-0" /> {filteredSales.length} sales
             </span>
-            <MiniSparkline values={monthlySeries.map((d) => d.income)} color="#14B8A6" height={24} />
+            <MiniSparkline values={monthlySeries.map((d) => d.income)} color="#14B8A6" height={22} />
           </div>
         </div>
 
-        <div className="bk-card p-5">
-          <div className="flex items-center gap-3">
-            <span className="w-10 h-10 rounded-full bg-red-50 text-[#DC2626] flex items-center justify-center shrink-0">
+        <div className="bk-card p-4 sm:p-5 min-w-0 overflow-hidden">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-red-50 text-[#DC2626] flex items-center justify-center shrink-0">
               <TrendingDown className="w-5 h-5" />
             </span>
-            <span className="text-[13px] font-medium text-[#64748B]">Total Expense</span>
+            <span className="text-[13px] font-medium text-[#64748B] truncate">Total Expense</span>
           </div>
-          <div className="mt-4 font-display text-[24px] font-bold text-[#DC2626] tabular-nums">
+          <div className="mt-3.5 font-display text-[20px] sm:text-[22px] font-bold text-[#DC2626] tabular-nums leading-tight break-words">
             {formatMoney(totalExpense, currency, exchangeRate)}
           </div>
-          <div className="mt-2 flex items-center justify-between">
-            <span className="text-[11.5px] text-[#64748B]">Bills, fines & vendor paid</span>
-            <MiniSparkline values={monthlySeries.map((d) => d.expense)} color="#DC2626" height={24} />
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 min-w-0">
+            <span className="text-[11.5px] text-[#64748B] truncate">Bills, fines & vendor paid</span>
+            <MiniSparkline values={monthlySeries.map((d) => d.expense)} color="#DC2626" height={22} />
           </div>
         </div>
 
-        <div className="bk-card-hero p-5 text-white relative overflow-hidden">
+        <div className="bk-card-hero p-4 sm:p-5 text-white relative min-w-0 overflow-hidden">
           <div className="pointer-events-none absolute -right-8 -top-8 w-28 h-28 rounded-full bg-white/10" />
-          <div className="relative flex items-center gap-3">
-            <span className="w-10 h-10 rounded-full bg-white/20 text-white flex items-center justify-center shrink-0">
+          <div className="relative flex items-center gap-3 min-w-0">
+            <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/20 text-white flex items-center justify-center shrink-0">
               <TrendingUp className="w-5 h-5" />
             </span>
-            <span className="text-[13px] font-semibold text-white/90">Net Profit</span>
+            <span className="text-[13px] font-semibold text-white/90 truncate">Net Profit</span>
           </div>
-          <div className="relative mt-4 font-display text-[25px] font-extrabold text-white tabular-nums">
+          <div className="relative mt-3.5 font-display text-[20px] sm:text-[23px] font-extrabold text-white tabular-nums leading-tight break-words">
             {formatMoney(netProfit, currency, exchangeRate)}
           </div>
-          <div className="relative mt-2 flex items-center justify-between">
-            <span className="inline-flex items-center rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-semibold text-white">
+          <div className="relative mt-2 flex flex-wrap items-center justify-between gap-2 min-w-0">
+            <span className="inline-flex items-center rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-semibold text-white whitespace-nowrap">
               Income − Expense
             </span>
-            <MiniSparkline values={monthlySeries.map((d) => d.profit)} color="#FFFFFF" height={24} />
+            <MiniSparkline values={monthlySeries.map((d) => d.profit)} color="#FFFFFF" height={22} />
           </div>
         </div>
 
-        <div className="bk-card p-5">
-          <div className="flex items-center gap-3">
-            <span className="w-10 h-10 rounded-full bg-amber-50 text-[#D97706] flex items-center justify-center shrink-0">
+        <div className="bk-card p-4 sm:p-5 min-w-0 overflow-hidden">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-amber-50 text-[#D97706] flex items-center justify-center shrink-0">
               <Percent className="w-5 h-5" />
             </span>
-            <span className="text-[13px] font-medium text-[#64748B]">Profit Margin %</span>
+            <span className="text-[13px] font-medium text-[#64748B] truncate">Profit Margin %</span>
           </div>
-          <div className="mt-4 font-display text-[24px] font-bold text-[#0F172A] tabular-nums">
+          <div className="mt-3.5 font-display text-[20px] sm:text-[22px] font-bold text-[#0F172A] tabular-nums leading-tight break-words">
             {profitMarginPct.toFixed(1)}%
           </div>
           <div className="mt-2">
-            <span className="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#B45309]">
+            <span className="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-[#B45309] max-w-full truncate">
               {formatRawMoney(Math.round(profitMarginPct), currency)} profit per {formatRawMoney(100, currency)}
             </span>
           </div>
@@ -288,7 +288,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
 
       {/* 3-Line Income vs Expense vs Profit + Profit Trend */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <section className="lg:col-span-7 bk-card p-6">
+        <section className="lg:col-span-7 bk-card p-4 sm:p-6 min-w-0 overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <div>
               <h3 className="font-display text-[16px] font-bold text-[#0F172A]">
@@ -320,7 +320,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
           />
         </section>
 
-        <section className="lg:col-span-5 bk-card p-6">
+        <section className="lg:col-span-5 bk-card p-4 sm:p-6 min-w-0 overflow-hidden">
           <div className="mb-4">
             <h3 className="font-display text-[16px] font-bold text-[#0F172A]">
               Profit Trend
@@ -342,7 +342,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
 
       {/* Expense Donut + Income Source Bar */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <section className="lg:col-span-6 bk-card p-6">
+        <section className="lg:col-span-6 bk-card p-4 sm:p-6 min-w-0 overflow-hidden">
           <div className="mb-4">
             <h3 className="font-display text-[16px] font-bold text-[#0F172A]">
               Expense Breakdown
@@ -352,7 +352,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
           <ExpenseDonutChart items={expenseBreakdown} currency={currency} exchangeRate={exchangeRate} centerLabel="Total Spend" />
         </section>
 
-        <section className="lg:col-span-6 bk-card p-6">
+        <section className="lg:col-span-6 bk-card p-4 sm:p-6 min-w-0 overflow-hidden">
           <div className="mb-4">
             <h3 className="font-display text-[16px] font-bold text-[#0F172A]">
               Income Source
@@ -364,7 +364,7 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
       </div>
 
       {/* Product-Wise Profit Ranking with Horizontal Profit Bars */}
-      <section className="bk-card p-6">
+      <section className="bk-card p-4 sm:p-6 min-w-0 overflow-hidden">
         <div className="flex items-center gap-3 mb-4">
           <span className="w-9 h-9 rounded-xl bg-amber-50 text-[#D97706] flex items-center justify-center shrink-0">
             <Award className="w-5 h-5" />
@@ -377,8 +377,8 @@ export const AnalyticsView: React.FC<AnalyticsViewProps> = ({
           </div>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse text-[13px]">
+        <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+          <table className="w-full min-w-[560px] text-left border-collapse text-[13px]">
             <thead>
               <tr className="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
                 <th className="py-2.5 pr-3">Rank & Product</th>

@@ -80,7 +80,7 @@ service cloud.firestore {
 
     function isValidProduct(data, userId) {
       return data.keys().hasAll(['ownerId', 'sku', 'name', 'category', 'buyPrice', 'sellPrice', 'stock', 'reorderThreshold', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['ownerId', 'sku', 'name', 'category', 'buyPrice', 'sellPrice', 'stock', 'reorderThreshold', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'sku', 'name', 'category', 'buyPrice', 'sellPrice', 'stock', 'reorderThreshold', 'imageUrl', 'vendorName', 'createdAt', 'updatedAt'])
         && data.ownerId == userId
         && data.sku is string && data.sku.size() >= 1 && data.sku.size() <= 40
         && data.name is string && data.name.size() >= 1 && data.name.size() <= 100
@@ -89,6 +89,8 @@ service cloud.firestore {
         && data.sellPrice is number && data.sellPrice >= 0 && data.sellPrice <= 100000000
         && data.stock is number && data.stock >= 0 && data.stock <= 10000000
         && data.reorderThreshold is number && data.reorderThreshold >= 0 && data.reorderThreshold <= 1000000
+        && isOptionalProof(data, 'imageUrl')
+        && isOptionalString(data, 'vendorName', 100)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -101,7 +103,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'ownerId', 'productId', 'productName', 'buyPrice', 'sellPrice',
           'quantity', 'discount', 'totalAmount', 'profit', 'paymentMethod',
-          'proofImage', 'notes', 'saleDate', 'createdAt'
+          'invoiceNo', 'customerName', 'proofImage', 'notes', 'saleDate', 'createdAt'
         ])
         && data.ownerId == userId
         && isValidId(data.productId)
@@ -113,6 +115,8 @@ service cloud.firestore {
         && data.totalAmount is number && data.totalAmount >= 0 && data.totalAmount <= 1000000000
         && data.profit is number && data.profit >= -1000000000 && data.profit <= 1000000000
         && isPaymentMethod(data.paymentMethod)
+        && isOptionalString(data, 'invoiceNo', 40)
+        && isOptionalString(data, 'customerName', 100)
         && isOptionalProof(data, 'proofImage')
         && isOptionalString(data, 'notes', 300)
         && isDateStr(data.saleDate)
@@ -123,7 +127,7 @@ service cloud.firestore {
       return data.keys().hasAll(['ownerId', 'category', 'title', 'amount', 'fineAmount', 'date', 'deadline', 'status', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly([
           'ownerId', 'category', 'title', 'amount', 'fineAmount', 'date', 'deadline',
-          'status', 'paymentMethod', 'paidAtDate', 'proofImage', 'notes', 'createdAt', 'updatedAt'
+          'status', 'paymentMethod', 'paidAtDate', 'billNo', 'paidTo', 'proofImage', 'notes', 'createdAt', 'updatedAt'
         ])
         && data.ownerId == userId
         && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
@@ -135,6 +139,8 @@ service cloud.firestore {
         && data.status is string && data.status in ['Paid', 'Unpaid', 'Late Paid']
         && (!('paymentMethod' in data) || isPaymentMethod(data.paymentMethod))
         && isOptionalString(data, 'paidAtDate', 20)
+        && isOptionalString(data, 'billNo', 40)
+        && isOptionalString(data, 'paidTo', 100)
         && isOptionalProof(data, 'proofImage')
         && isOptionalString(data, 'notes', 300)
         && data.createdAt is timestamp
@@ -143,10 +149,12 @@ service cloud.firestore {
 
     function isValidVendor(data, userId) {
       return data.keys().hasAll(['ownerId', 'vendorName', 'itemDescription', 'totalAmount', 'paidAmount', 'dueDate', 'status', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['ownerId', 'vendorName', 'itemDescription', 'totalAmount', 'paidAmount', 'dueDate', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'vendorName', 'itemDescription', 'phone', 'address', 'totalAmount', 'paidAmount', 'dueDate', 'status', 'createdAt', 'updatedAt'])
         && data.ownerId == userId
         && data.vendorName is string && data.vendorName.size() >= 1 && data.vendorName.size() <= 100
         && data.itemDescription is string && data.itemDescription.size() >= 1 && data.itemDescription.size() <= 200
+        && isOptionalString(data, 'phone', 40)
+        && isOptionalString(data, 'address', 200)
         && data.totalAmount is number && data.totalAmount > 0 && data.totalAmount <= 1000000000
         && data.paidAmount is number && data.paidAmount >= 0 && data.paidAmount <= data.totalAmount
         && isDateStr(data.dueDate)
@@ -216,7 +224,7 @@ service cloud.firestore {
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
           && incoming().diff(existing()).affectedKeys().hasOnly([
-            'sku', 'name', 'category', 'buyPrice', 'sellPrice', 'stock', 'reorderThreshold', 'updatedAt'
+            'sku', 'name', 'category', 'buyPrice', 'sellPrice', 'stock', 'reorderThreshold', 'imageUrl', 'vendorName', 'updatedAt'
           ]);
         allow delete: if isValidId(userId) && isValidId(productId) && isVerifiedOwner(userId);
       }
@@ -254,7 +262,7 @@ service cloud.firestore {
           && incoming().updatedAt == request.time
           && incoming().diff(existing()).affectedKeys().hasOnly([
             'category', 'title', 'amount', 'fineAmount', 'date', 'deadline',
-            'status', 'paymentMethod', 'paidAtDate', 'proofImage', 'notes', 'updatedAt'
+            'status', 'paymentMethod', 'paidAtDate', 'billNo', 'paidTo', 'proofImage', 'notes', 'updatedAt'
           ]);
         allow delete: if isValidId(userId) && isValidId(expenseId) && isVerifiedOwner(userId);
       }
@@ -277,7 +285,7 @@ service cloud.firestore {
           && incoming().createdAt == existing().createdAt
           && incoming().updatedAt == request.time
           && incoming().diff(existing()).affectedKeys().hasOnly([
-            'vendorName', 'itemDescription', 'totalAmount', 'paidAmount', 'dueDate', 'status', 'updatedAt'
+            'vendorName', 'itemDescription', 'phone', 'address', 'totalAmount', 'paidAmount', 'dueDate', 'status', 'updatedAt'
           ]);
         allow delete: if isValidId(userId) && isValidId(vendorId) && isVerifiedOwner(userId);
 

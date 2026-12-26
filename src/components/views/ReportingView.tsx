@@ -123,6 +123,8 @@ export const ReportingView: React.FC<ReportingViewProps> = ({
   const [importing, setImporting] = useState(false);
   const [exportingExcel, setExportingExcel] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
+  const [failedLogoUrl, setFailedLogoUrl] = useState<string | null>(null);
+  const showHeaderLogo = Boolean(workspace.logoDataUrl && workspace.logoDataUrl !== failedLogoUrl);
 
   const selectedSectionCount = REPORT_SECTIONS.filter((s) => selectedSections[s.id]).length;
 
@@ -782,12 +784,12 @@ export const ReportingView: React.FC<ReportingViewProps> = ({
 
         {/* FULL SYSTEM REPORT DOWNLOAD BUILDER (Excel + PDF with Logo, Analytics, Charts & All Sheets) */}
         <section className="bk-card overflow-hidden border border-teal-200/80">
-          <div className="bg-gradient-to-r from-[#F0FDFA] to-white px-6 py-4 border-b border-teal-100 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
+          <div className="bg-gradient-to-r from-[#F0FDFA] to-white px-4 sm:px-6 py-4 border-b border-teal-100 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
               <span className="w-10 h-10 rounded-xl bg-[#0F766E] text-white flex items-center justify-center shrink-0">
                 <BarChart3 className="w-5 h-5" />
               </span>
-              <div>
+              <div className="min-w-0">
                 <h3 className="font-display text-[16px] font-bold text-[#0F172A]">
                   Complete System Report Download
                 </h3>
@@ -797,12 +799,12 @@ export const ReportingView: React.FC<ReportingViewProps> = ({
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
               <button
                 type="button"
                 disabled={exportingFullExcel || selectedSectionCount === 0}
                 onClick={handleDownloadFullExcel}
-                className="inline-flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-[12.5px] font-semibold text-[#15803D] hover:bg-emerald-100 transition-colors cursor-pointer disabled:opacity-60"
+                className="flex-1 sm:flex-initial justify-center inline-flex items-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-2.5 text-[12.5px] font-semibold text-[#15803D] hover:bg-emerald-100 transition-colors cursor-pointer disabled:opacity-60 whitespace-nowrap"
               >
                 {exportingFullExcel ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -815,7 +817,7 @@ export const ReportingView: React.FC<ReportingViewProps> = ({
                 type="button"
                 disabled={exportingFullPdf || selectedSectionCount === 0}
                 onClick={handleDownloadFullPdf}
-                className="bk-btn-primary inline-flex items-center gap-2 px-4 py-2.5 text-[12.5px] font-semibold cursor-pointer disabled:opacity-60"
+                className="flex-1 sm:flex-initial justify-center bk-btn-primary inline-flex items-center gap-2 px-4 py-2.5 text-[12.5px] font-semibold cursor-pointer disabled:opacity-60 whitespace-nowrap"
               >
                 {exportingFullPdf ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -827,20 +829,20 @@ export const ReportingView: React.FC<ReportingViewProps> = ({
             </div>
           </div>
 
-          <div className="p-6 space-y-5">
+          <div className="p-4 sm:p-6 space-y-5">
             {/* Step 1: Date Range Filter */}
             <div className="flex flex-wrap items-center justify-between gap-4">
-              <div>
+              <div className="max-w-full">
                 <div className="text-[11.5px] font-bold uppercase tracking-wider text-[#0F766E] mb-2">
                   1. Date Range
                 </div>
-                <div className="flex flex-wrap items-center gap-1.5 rounded-xl bg-slate-100 p-1">
+                <div className="flex flex-wrap items-center gap-1 rounded-xl bg-slate-100 p-1">
                   {DATE_PRESETS.map((p) => (
                     <button
                       key={p.id}
                       type="button"
                       onClick={() => setFullPreset(p.id)}
-                      className={`px-3.5 py-1.5 text-[12px] font-semibold rounded-lg transition-colors cursor-pointer ${
+                      className={`px-2.5 sm:px-3.5 py-1.5 text-[11.5px] sm:text-[12px] font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                         fullPreset === p.id
                           ? 'bg-[#0F766E] text-white shadow-xs'
                           : 'text-[#64748B] hover:text-[#0F172A]'
@@ -966,14 +968,14 @@ export const ReportingView: React.FC<ReportingViewProps> = ({
         </section>
 
         {/* Quick Single-Report Preview & Controls */}
-        <div className="bk-card p-4 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-1.5 rounded-xl bg-slate-100 p-1">
+        <div className="bk-card p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-1 rounded-xl bg-slate-100 p-1 w-full sm:w-auto">
             {REPORT_TABS.map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => setReportKind(tab.id)}
-                className={`px-3 py-1.5 text-[12px] font-semibold rounded-lg transition-colors cursor-pointer ${
+                className={`px-2.5 sm:px-3 py-1.5 text-[11.5px] sm:text-[12px] font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
                   reportKind === tab.id
                     ? 'bg-white text-[#0F172A] shadow-xs'
                     : 'text-[#64748B] hover:text-[#0F172A]'
@@ -1062,11 +1064,12 @@ export const ReportingView: React.FC<ReportingViewProps> = ({
 
         {/* Light Centered Preview Document Card */}
         <section className="bk-card overflow-hidden bg-white">
-          <div className="bg-white border-b-2 border-[#0F766E] px-6 py-6 text-center">
-            {workspace.logoDataUrl && (
+          <div className="bg-white border-b-2 border-[#0F766E] px-4 sm:px-6 py-5 sm:py-6 text-center">
+            {showHeaderLogo && (
               <img
                 src={workspace.logoDataUrl}
                 alt={workspace.businessName}
+                onError={() => setFailedLogoUrl(workspace.logoDataUrl || null)}
                 className="w-[60px] h-[60px] object-contain mx-auto mb-2.5"
               />
             )}
@@ -1084,11 +1087,11 @@ export const ReportingView: React.FC<ReportingViewProps> = ({
           </div>
 
           {/* Summary Strip */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 px-6 py-4 bg-[#F8FAFC] border-b border-slate-200/80">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3 px-4 sm:px-6 py-4 bg-[#F8FAFC] border-b border-slate-200/80">
             {reportSpec.summaryItems.map((item) => (
               <div
                 key={item.label}
-                className={`rounded-xl border px-3.5 py-2.5 ${
+                className={`rounded-xl border px-3 py-2.5 ${
                   item.tone === 'accent'
                     ? 'bg-[#F0FDFA] border-[#0F766E]/40'
                     : 'bg-white border-slate-200/80'
@@ -1098,7 +1101,7 @@ export const ReportingView: React.FC<ReportingViewProps> = ({
                   {item.label}
                 </div>
                 <div
-                  className={`mt-1 font-display text-[14.5px] font-bold tabular-nums ${
+                  className={`mt-1 font-display text-[14.5px] font-bold tabular-nums break-words ${
                     item.tone === 'positive' || item.tone === 'accent'
                       ? 'text-[#0F766E]'
                       : item.tone === 'negative'
@@ -1113,8 +1116,8 @@ export const ReportingView: React.FC<ReportingViewProps> = ({
           </div>
 
           {/* Light Brand-Colored Header Table */}
-          <div className="overflow-x-auto p-6">
-            <table className="w-full border-collapse text-[13px] border border-slate-200">
+          <div className="overflow-x-auto p-4 sm:p-6">
+            <table className="w-full min-w-[600px] border-collapse text-[13px] border border-slate-200">
               <thead>
                 <tr className="bg-[#0F766E] text-white text-[11.5px] font-semibold uppercase tracking-wider">
                   {reportSpec.columns.map((col) => (
@@ -1194,7 +1197,7 @@ export const ReportingView: React.FC<ReportingViewProps> = ({
         </section>
 
         {/* Separate Clean Import Card */}
-        <section className="bk-card p-6 border-dashed border-2 border-slate-200/90 bg-slate-50/40">
+        <section className="bk-card p-4 sm:p-6 border-dashed border-2 border-slate-200/90 bg-slate-50/40">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <h3 className="font-display text-[15px] font-bold text-[#0F172A]">
@@ -1243,10 +1246,11 @@ export const ReportingView: React.FC<ReportingViewProps> = ({
       {/* Dedicated Light Centered Office-Document Print Layout */}
       <div className="hidden print:block print-report-doc text-[#0F172A] bg-white">
         <div className="bg-white px-5 pb-4 pt-2 border-b-2 border-[#0F766E] text-center">
-          {workspace.logoDataUrl && (
+          {showHeaderLogo && (
             <img
               src={workspace.logoDataUrl}
               alt={workspace.businessName}
+              onError={() => setFailedLogoUrl(workspace.logoDataUrl || null)}
               className="w-[60px] h-[60px] object-contain mx-auto mb-2"
             />
           )}

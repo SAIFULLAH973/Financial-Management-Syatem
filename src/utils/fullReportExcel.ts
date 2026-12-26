@@ -27,6 +27,10 @@ const WHITE = 'FFFFFFFF';
 const BORDER_HEX = 'FFCBD5E1';
 const DANGER = 'FFDC2626';
 const SUCCESS = 'FF15803D';
+const WARN_TEXT = 'FF92400E';
+const LINK_BLUE = 'FF0284C7';
+const LOW_STOCK_FILL = 'FFFEF9C3'; // Light yellow for Low Stock rows
+const OUT_STOCK_FILL = 'FFFEE2E2'; // Light red for Out of Stock rows
 
 const THIN_BORDER = {
   top: { style: 'thin' as const, color: { argb: BORDER_HEX } },
@@ -217,7 +221,8 @@ function configurePrintSetup(ws: ExcelJS.Worksheet, data: FullReportData, title:
   };
 }
 
-type ColType = 'text' | 'currency' | 'number' | 'percent' | 'date' | 'status';
+type ColType = 'text' | 'currency' | 'number' | 'percent' | 'date' | 'status' | 'link';
+type CellInput = string | number | null | undefined | { text: string; hyperlink: string };
 
 interface SheetColDef {
   header: string;
@@ -229,8 +234,16 @@ interface SheetColDef {
 function alignOf(col: SheetColDef): 'left' | 'right' | 'center' {
   if (col.align) return col.align;
   if (col.type === 'currency' || col.type === 'number' || col.type === 'percent') return 'right';
-  if (col.type === 'date' || col.type === 'status') return 'center';
+  if (col.type === 'date' || col.type === 'status' || col.type === 'link') return 'center';
   return 'left';
+}
+
+function applyAutoFilter(ws: ExcelJS.Worksheet, headerRow: number, dataEndRow: number, colCount: number) {
+  if (colCount <= 0) return;
+  ws.autoFilter = {
+    from: { row: headerRow, column: 1 },
+    to: { row: Math.max(headerRow, dataEndRow), column: colCount },
+  };
 }
 
 function writeSectionBanner(
@@ -262,12 +275,13 @@ function writeStyledTable(
   ws: ExcelJS.Worksheet,
   startRow: number,
   columns: SheetColDef[],
-  rows: (string | number | null | undefined)[][],
+  rows: CellInput[][],
   currency: CurrencyCode,
   exchangeRate: number,
-  totalsRow?: (string | number | null | undefined)[],
+  totalsRow?: CellInput[],
   colOffset = 0,
-  emptyMessage = 'No records found for the selected date range.'
+  emptyMessage = 'No records found for the selected date range.',
+  getRowFill?: (rowVals: CellInput[], rowIdx: number) => string | null
 ): { headerRow: number; endRow: number; dataStartRow: number; dataEndRow: number } {
   const headerRowIdx = startRow;
   const hRow = ws.getRow(headerRowIdx);
@@ -302,15 +316,21 @@ function writeStyledTable(
   } else {
     rows.forEach((rVals, rIdx) => {
       const row = ws.getRow(cur);
-      const bg = rIdx % 2 === 1 ? ZEBRA : WHITE;
+      const customFill = getRowFill ? getRowFill(rVals, rIdx) : null;
+      const bg = customFill || (rIdx % 2 === 1 ? ZEBRA : WHITE);
       let maxLines = 1;
 
       columns.forEach((col, i) => {
         const raw = rVals[i];
         const cell = row.getCell(colOffset + i + 1);
         let fontColor = TEXT_DARK;
+        let isUnderline = false;
 
-        if (typeof raw === 'number' && Number.isFinite(raw)) {
+        if (raw && typeof raw === 'object' && 'hyperlink' in raw) {
+          cell.value = { text: raw.text, hyperlink: raw.hyperlink };
+          fontColor = LINK_BLUE;
+          isUnderline = true;
+        } else if (typeof raw === 'number' && Number.isFinite(raw)) {
           if (col.type === 'currency') {
             const v = toExcelMoney(raw, currency, exchangeRate);
             cell.value = v;
@@ -331,9 +351,19 @@ function writeStyledTable(
           cell.value = text;
           if (col.type === 'status') {
             const lower = text.toLowerCase();
-            if (lower.includes('paid') && !lower.includes('unpaid') && !lower.includes('late')) {
+            if (
+              (lower.includes('paid') && !lower.includes('unpaid') && !lower.includes('late')) ||
+              lower.includes('in stock')
+            ) {
               fontColor = SUCCESS;
-            } else if (lower.includes('unpaid') || lower.includes('overdue') || lower.includes('out') || lower.includes('late')) {
+            } else if (lower.includes('low stock') || lower.includes('partial')) {
+              fontColor = WARN_TEXT;
+            } else if (
+              lower.includes('unpaid') ||
+              lower.includes('overdue') ||
+              lower.includes('out') ||
+              lower.includes('late')
+            ) {
               fontColor = DANGER;
             }
           }
@@ -341,7 +371,13 @@ function writeStyledTable(
           maxLines = Math.max(maxLines, Math.ceil(text.length / charsPerLine));
         }
 
-        cell.font = { name: 'Calibri', size: 10, color: { argb: fontColor }, bold: col.type === 'status' };
+        cell.font = {
+          name: 'Calibri',
+          size: 10,
+          color: { argb: fontColor },
+          bold: col.type === 'status',
+          underline: isUnderline,
+        };
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg } };
         cell.alignment = { horizontal: alignOf(col), vertical: 'middle', wrapText: true };
         cell.border = THIN_BORDER;
@@ -394,7 +430,7 @@ function writeStyledTable(
 
 function autoFitWidths(
   columns: SheetColDef[],
-  rows: (string | number | null | undefined)[][],
+  rows: CellInput[][],
   currency: CurrencyCode,
   exchangeRate: number
 ): number[] {
@@ -403,7 +439,9 @@ function autoFitWidths(
     rows.slice(0, 120).forEach((r) => {
       const v = r[idx];
       if (v === null || v === undefined) return;
-      if (typeof v === 'number' && col.type === 'currency') {
+      if (typeof v === 'object' && 'text' in v) {
+        maxLen = Math.max(maxLen, v.text.length + 2);
+      } else if (typeof v === 'number' && col.type === 'currency') {
         const num = toExcelMoney(v, currency, exchangeRate);
         maxLen = Math.max(maxLen, String(num).length + 6);
       } else {
@@ -799,6 +837,7 @@ export async function exportFullSystemExcel(
       ['TOTAL', `${data.recentTransactions.length} Txn(s)`, '', '', '', txNet, '']
     );
     ws.views = [{ state: 'frozen', ySplit: txRes.headerRow, showGridLines: true }];
+    applyAutoFilter(ws, txRes.headerRow, txRes.dataEndRow, txCols.length);
     configurePrintSetup(ws, data, title, txRes.headerRow);
   }
 
@@ -806,46 +845,38 @@ export async function exportFullSystemExcel(
   // 3. SALES / ORDERS
   // ------------------------------------------------------------------
   if (sections.sales) {
-    const title = 'Sales & Orders';
+    const title = 'Sales';
     const cols: SheetColDef[] = [
       { header: 'Date', type: 'date', width: 13 },
-      { header: 'Sale ID', type: 'text', width: 14 },
-      { header: 'Product Name', type: 'text', width: 24 },
-      { header: 'SKU', type: 'text', width: 12 },
-      { header: 'Category', type: 'text', width: 14 },
-      { header: 'Method', type: 'text', width: 14 },
-      { header: 'Qty', type: 'number', width: 8 },
-      { header: 'Buy Price', type: 'currency', width: 13 },
-      { header: 'Sell Price', type: 'currency', width: 13 },
+      { header: 'Invoice No', type: 'text', width: 15 },
+      { header: 'Customer Name', type: 'text', width: 20 },
+      { header: 'Product Name', type: 'text', width: 25 },
+      { header: 'Quantity', type: 'number', width: 10 },
+      { header: 'Cost Price', type: 'currency', width: 13 },
+      { header: 'Sale Price', type: 'currency', width: 13 },
       { header: 'Discount', type: 'currency', width: 12 },
       { header: 'Total Amount', type: 'currency', width: 15 },
       { header: 'Profit', type: 'currency', width: 14 },
-      { header: 'Margin %', type: 'percent', width: 10 },
-      { header: 'Notes', type: 'text', width: 22 },
+      { header: 'Payment Method', type: 'text', width: 15 },
+      { header: 'Status', type: 'status', width: 11 },
     ];
-    const rows = data.filteredSales.map((s) => {
-      const prod = data.productById.get(s.productId);
-      const margin = s.totalAmount > 0 ? (s.profit / s.totalAmount) * 100 : 0;
-      return [
-        formatDisplayDate(s.saleDate),
-        s.id.slice(-8),
-        s.productName,
-        prod?.sku || '—',
-        prod?.category || 'General',
-        s.paymentMethod,
-        s.quantity,
-        s.buyPrice,
-        s.sellPrice,
-        s.discount || 0,
-        s.totalAmount,
-        s.profit,
-        margin,
-        s.notes || '',
-      ];
-    });
+    const rows: CellInput[][] = data.filteredSales.map((s) => [
+      formatDisplayDate(s.saleDate),
+      s.invoiceNo || `INV-${s.id.slice(-6).toUpperCase()}`,
+      s.customerName || 'Walk-in Customer',
+      s.productName,
+      s.quantity,
+      s.buyPrice,
+      s.sellPrice,
+      s.discount || 0,
+      s.totalAmount,
+      s.profit,
+      s.paymentMethod,
+      'Paid',
+    ]);
     const widths = autoFitWidths(cols, rows, cur, rate);
     const ws = workbook.addWorksheet(sanitizeSheetName(title));
-    const r = writeCenteredHeader(ws, data, 'Sales / Orders Report', cols.length, widths, logoImageId, logo);
+    const r = writeCenteredHeader(ws, data, 'Sales / Orders Ledger', cols.length, widths, logoImageId, logo);
     const totQty = data.filteredSales.reduce((a, s) => a + s.quantity, 0);
     const totDisc = data.filteredSales.reduce((a, s) => a + (s.discount || 0), 0);
     const totAmt = data.filteredSales.reduce((a, s) => a + s.totalAmount, 0);
@@ -855,65 +886,119 @@ export async function exportFullSystemExcel(
       `${rows.length} Order(s)`,
       '',
       '',
-      '',
-      '',
       totQty,
       '',
       '',
       totDisc,
       totAmt,
       totProfit,
-      totAmt > 0 ? (totProfit / totAmt) * 100 : 0,
+      '',
       '',
     ]);
     ws.views = [{ state: 'frozen', ySplit: res.headerRow, showGridLines: true }];
+    applyAutoFilter(ws, res.headerRow, res.dataEndRow, cols.length);
     configurePrintSetup(ws, data, title, res.headerRow);
   }
 
+  // Helper for Low Stock (yellow) / Out of Stock (red) row highlight
+  const stockRowHighlight = (statusColIdx: number) => (rowVals: CellInput[]): string | null => {
+    const statusText = String(rowVals[statusColIdx] ?? '').toLowerCase();
+    if (statusText.includes('out of stock')) return OUT_STOCK_FILL;
+    if (statusText.includes('low stock')) return LOW_STOCK_FILL;
+    return null;
+  };
+
   // ------------------------------------------------------------------
-  // 4. PRODUCTS
+  // 4. PRODUCTS (Full Item-by-Item Details)
   // ------------------------------------------------------------------
   if (sections.products) {
     const title = 'Products';
     const cols: SheetColDef[] = [
-      { header: 'SKU', type: 'text', width: 13 },
-      { header: 'Product Name', type: 'text', width: 28 },
-      { header: 'Category', type: 'text', width: 16 },
-      { header: 'Buy Price', type: 'currency', width: 14 },
-      { header: 'Sell Price', type: 'currency', width: 14 },
-      { header: 'Unit Profit', type: 'currency', width: 14 },
-      { header: 'Margin %', type: 'percent', width: 11 },
-      { header: 'Stock Qty', type: 'number', width: 11 },
-      { header: 'Reorder Level', type: 'number', width: 12 },
+      { header: 'Product Name', type: 'text', width: 26 },
+      { header: 'Category', type: 'text', width: 15 },
+      { header: 'SKU / Code', type: 'text', width: 14 },
+      { header: 'Cost Price', type: 'currency', width: 13 },
+      { header: 'Sale Price', type: 'currency', width: 13 },
+      { header: 'Profit Per Item', type: 'currency', width: 14 },
+      { header: 'Total Stock Qty', type: 'number', width: 13 },
+      { header: 'Stock Sold', type: 'number', width: 11 },
+      { header: 'Stock Remaining', type: 'number', width: 13 },
+      { header: 'Stock Value (Cost)', type: 'currency', width: 16 },
+      { header: 'Stock Value (Sale)', type: 'currency', width: 16 },
       { header: 'Status', type: 'status', width: 13 },
+      { header: 'Vendor Name', type: 'text', width: 20 },
+      { header: 'Last Updated', type: 'date', width: 14 },
     ];
-    const rows = data.allProducts.map((p) => {
+    const rows: CellInput[][] = data.allProducts.map((p) => {
       const unitProfit = p.sellPrice - p.buyPrice;
-      const margin = p.sellPrice > 0 ? (unitProfit / p.sellPrice) * 100 : 0;
-      const status = p.stock <= 0 ? 'Out of Stock' : p.stock <= p.reorderThreshold ? 'Low Stock' : 'In Stock';
-      return [p.sku, p.name, p.category, p.buyPrice, p.sellPrice, unitProfit, margin, p.stock, p.reorderThreshold, status];
+      const sold = data.stockSoldByProduct.get(p.id) ?? 0;
+      const remaining = p.stock;
+      const totalStock = remaining + sold;
+      const costVal = p.buyPrice * remaining;
+      const saleVal = p.sellPrice * remaining;
+      const status =
+        remaining <= 0 ? 'Out of Stock' : remaining <= p.reorderThreshold ? 'Low Stock' : 'In Stock';
+      const updRaw = p.updatedAt as { toDate?: () => Date } | string | undefined;
+      const updStr =
+        updRaw && typeof updRaw === 'object' && typeof updRaw.toDate === 'function'
+          ? formatDisplayDate(updRaw.toDate().toISOString().slice(0, 10))
+          : typeof updRaw === 'string' && updRaw
+          ? formatDisplayDate(updRaw.slice(0, 10))
+          : '—';
+      return [
+        p.name,
+        p.category,
+        p.sku,
+        p.buyPrice,
+        p.sellPrice,
+        unitProfit,
+        totalStock,
+        sold,
+        remaining,
+        costVal,
+        saleVal,
+        status,
+        p.vendorName || '—',
+        updStr,
+      ];
     });
     const widths = autoFitWidths(cols, rows, cur, rate);
     const ws = workbook.addWorksheet(sanitizeSheetName(title));
-    const r = writeCenteredHeader(ws, data, 'Products Catalog', cols.length, widths, logoImageId, logo);
-    const totalStock = data.allProducts.reduce((a, p) => a + p.stock, 0);
-    const avgMargin =
-      data.allProducts.length > 0
-        ? data.allProducts.reduce((a, p) => a + (p.sellPrice > 0 ? ((p.sellPrice - p.buyPrice) / p.sellPrice) * 100 : 0), 0) / data.allProducts.length
-        : 0;
-    const res = writeStyledTable(ws, r, cols, rows, cur, rate, [
-      'TOTAL',
-      `${rows.length} Product(s)`,
-      '',
-      '',
-      '',
-      '',
-      avgMargin,
-      totalStock,
-      '',
-      '',
-    ]);
+    const r = writeCenteredHeader(ws, data, 'Products Catalog (Item-by-Item)', cols.length, widths, logoImageId, logo);
+    const totQty = data.allProducts.reduce((a, p) => a + p.stock + (data.stockSoldByProduct.get(p.id) ?? 0), 0);
+    const totSold = data.allProducts.reduce((a, p) => a + (data.stockSoldByProduct.get(p.id) ?? 0), 0);
+    const totRem = data.allProducts.reduce((a, p) => a + p.stock, 0);
+    const totCostVal = data.allProducts.reduce((a, p) => a + p.buyPrice * p.stock, 0);
+    const totSaleVal = data.allProducts.reduce((a, p) => a + p.sellPrice * p.stock, 0);
+    const res = writeStyledTable(
+      ws,
+      r,
+      cols,
+      rows,
+      cur,
+      rate,
+      [
+        `TOTAL (${rows.length} Products)`,
+        '',
+        '',
+        '',
+        '',
+        '',
+        totQty,
+        totSold,
+        totRem,
+        totCostVal,
+        totSaleVal,
+        '',
+        '',
+        '',
+      ],
+      0,
+      'No products found.',
+      stockRowHighlight(11)
+    );
     ws.views = [{ state: 'frozen', ySplit: res.headerRow, showGridLines: true }];
+    applyAutoFilter(ws, res.headerRow, res.dataEndRow, cols.length);
     configurePrintSetup(ws, data, title, res.headerRow);
   }
 
@@ -923,59 +1008,77 @@ export async function exportFullSystemExcel(
   if (sections.vendors) {
     const title = 'Vendors';
     const cols: SheetColDef[] = [
-      { header: 'Due Date', type: 'date', width: 13 },
       { header: 'Vendor Name', type: 'text', width: 24 },
-      { header: 'Item / Description', type: 'text', width: 30 },
+      { header: 'Phone', type: 'text', width: 15 },
+      { header: 'Address', type: 'text', width: 24 },
+      { header: 'Total Products Supplied', type: 'number', width: 15 },
       { header: 'Total Amount', type: 'currency', width: 15 },
       { header: 'Paid Amount', type: 'currency', width: 15 },
-      { header: 'Remaining Due', type: 'currency', width: 15 },
-      { header: '% Paid', type: 'percent', width: 10 },
+      { header: 'Pending Amount', type: 'currency', width: 15 },
+      { header: 'Last Payment Date', type: 'date', width: 15 },
       { header: 'Status', type: 'status', width: 12 },
     ];
-    const rows = data.allVendors.map((v) => {
+    const rows: CellInput[][] = data.allVendors.map((v) => {
       const rem = Math.max(0, v.totalAmount - v.paidAmount);
-      const pct = v.totalAmount > 0 ? (v.paidAmount / v.totalAmount) * 100 : 0;
-      return [formatDisplayDate(v.dueDate), v.vendorName, v.itemDescription, v.totalAmount, v.paidAmount, rem, pct, v.status];
+      const prodCount = data.productCountByVendor.get(v.vendorName.trim().toLowerCase()) ?? 0;
+      const lastPay = data.lastPaymentByVendor.get(v.id);
+      return [
+        v.vendorName,
+        v.phone || '—',
+        v.address || '—',
+        prodCount,
+        v.totalAmount,
+        v.paidAmount,
+        rem,
+        lastPay ? formatDisplayDate(lastPay) : '—',
+        v.status,
+      ];
     });
     const widths = autoFitWidths(cols, rows, cur, rate);
     const ws = workbook.addWorksheet(sanitizeSheetName(title));
-    const r = writeCenteredHeader(ws, data, 'Vendors & Payables', cols.length, widths, logoImageId, logo);
+    const r = writeCenteredHeader(ws, data, 'Vendors & Payables Directory', cols.length, widths, logoImageId, logo);
+    const totSupplied = data.allVendors.reduce(
+      (a, v) => a + (data.productCountByVendor.get(v.vendorName.trim().toLowerCase()) ?? 0),
+      0
+    );
     const totBilled = data.allVendors.reduce((a, v) => a + v.totalAmount, 0);
     const totPaid = data.allVendors.reduce((a, v) => a + v.paidAmount, 0);
     const totRem = Math.max(0, totBilled - totPaid);
     const res = writeStyledTable(ws, r, cols, rows, cur, rate, [
-      'TOTAL',
-      `${rows.length} Vendor(s)`,
+      `TOTAL (${rows.length} Vendors)`,
       '',
+      '',
+      totSupplied,
       totBilled,
       totPaid,
       totRem,
-      totBilled > 0 ? (totPaid / totBilled) * 100 : 0,
+      '',
       '',
     ]);
     ws.views = [{ state: 'frozen', ySplit: res.headerRow, showGridLines: true }];
+    applyAutoFilter(ws, res.headerRow, res.dataEndRow, cols.length);
     configurePrintSetup(ws, data, title, res.headerRow);
   }
 
   // ------------------------------------------------------------------
-  // 6. VENDOR PAYMENTS
+  // 6. VENDOR PAYMENTS (with chronological running Remaining Balance)
   // ------------------------------------------------------------------
   if (sections.vendorPayments) {
     const title = 'Vendor Payments';
     const cols: SheetColDef[] = [
-      { header: 'Payment Date', type: 'date', width: 14 },
-      { header: 'Payment ID', type: 'text', width: 16 },
+      { header: 'Date', type: 'date', width: 14 },
       { header: 'Vendor Name', type: 'text', width: 24 },
-      { header: 'Payment Method', type: 'text', width: 16 },
       { header: 'Amount Paid', type: 'currency', width: 16 },
-      { header: 'Notes', type: 'text', width: 32 },
+      { header: 'Remaining Balance', type: 'currency', width: 17 },
+      { header: 'Payment Method', type: 'text', width: 16 },
+      { header: 'Note', type: 'text', width: 32 },
     ];
-    const rows = data.filteredVendorPayments.map((p) => [
+    const rows: CellInput[][] = data.filteredVendorPayments.map((p) => [
       formatDisplayDate(p.paymentDate),
-      p.id.slice(-10),
       p.vendorName,
-      p.paymentMethod,
       p.amount,
+      p.remainingAfter,
+      p.paymentMethod,
       p.notes || '—',
     ]);
     const widths = autoFitWidths(cols, rows, cur, rate);
@@ -985,12 +1088,13 @@ export async function exportFullSystemExcel(
     const res = writeStyledTable(ws, r, cols, rows, cur, rate, [
       'TOTAL',
       `${rows.length} Payment(s)`,
-      '',
-      '',
       totPaid,
+      data.kpis.totalVendorRemaining,
+      '',
       '',
     ]);
     ws.views = [{ state: 'frozen', ySplit: res.headerRow, showGridLines: true }];
+    applyAutoFilter(ws, res.headerRow, res.dataEndRow, cols.length);
     configurePrintSetup(ws, data, title, res.headerRow);
   }
 
@@ -1000,30 +1104,26 @@ export async function exportFullSystemExcel(
   if (sections.expenses) {
     const title = 'Expenses';
     const cols: SheetColDef[] = [
-      { header: 'Date', type: 'date', width: 12 },
-      { header: 'Deadline', type: 'date', width: 12 },
-      { header: 'Paid Date', type: 'date', width: 12 },
+      { header: 'Date', type: 'date', width: 13 },
       { header: 'Category', type: 'text', width: 15 },
-      { header: 'Expense Title', type: 'text', width: 26 },
-      { header: 'Method', type: 'text', width: 14 },
-      { header: 'Status', type: 'status', width: 12 },
+      { header: 'Description', type: 'text', width: 28 },
       { header: 'Amount', type: 'currency', width: 14 },
+      { header: 'Paid To', type: 'text', width: 18 },
+      { header: 'Payment Method', type: 'text', width: 15 },
+      { header: 'Status', type: 'status', width: 12 },
       { header: 'Late Fine', type: 'currency', width: 13 },
-      { header: 'Total Amount', type: 'currency', width: 15 },
-      { header: 'Notes', type: 'text', width: 24 },
+      { header: 'Total', type: 'currency', width: 15 },
     ];
-    const rows = data.filteredExpenses.map((e) => [
+    const rows: CellInput[][] = data.filteredExpenses.map((e) => [
       formatDisplayDate(e.date),
-      formatDisplayDate(e.deadline),
-      e.paidAtDate ? formatDisplayDate(e.paidAtDate) : '—',
       e.category,
-      e.title,
+      e.title + (e.notes ? ` (${e.notes})` : ''),
+      e.amount,
+      e.paidTo || '—',
       e.paymentMethod || '—',
       e.status,
-      e.amount,
       e.fineAmount || 0,
       e.amount + (e.fineAmount || 0),
-      e.notes || '',
     ]);
     const widths = autoFitWidths(cols, rows, cur, rate);
     const ws = workbook.addWorksheet(sanitizeSheetName(title));
@@ -1033,74 +1133,162 @@ export async function exportFullSystemExcel(
     const res = writeStyledTable(ws, r, cols, rows, cur, rate, [
       'TOTAL',
       '',
-      '',
-      '',
       `${rows.length} Expense(s)`,
-      '',
-      '',
       totAmt,
+      '',
+      '',
+      '',
       totFine,
       totAmt + totFine,
-      '',
     ]);
     ws.views = [{ state: 'frozen', ySplit: res.headerRow, showGridLines: true }];
+    applyAutoFilter(ws, res.headerRow, res.dataEndRow, cols.length);
     configurePrintSetup(ws, data, title, res.headerRow);
   }
 
   // ------------------------------------------------------------------
-  // 8. INVENTORY WITH STOCK
+  // 8. BILLS & RECEIPTS (Clickable Cloudinary Image Links)
+  // ------------------------------------------------------------------
+  if (sections.bills) {
+    const title = 'Bills';
+    const cols: SheetColDef[] = [
+      { header: 'Date', type: 'date', width: 13 },
+      { header: 'Bill No', type: 'text', width: 16 },
+      { header: 'Vendor / Customer', type: 'text', width: 24 },
+      { header: 'Type', type: 'text', width: 16 },
+      { header: 'Amount', type: 'currency', width: 15 },
+      { header: 'Status', type: 'status', width: 12 },
+      { header: 'Bill Image Link', type: 'link', width: 20 },
+    ];
+    const rows: CellInput[][] = data.billsList.map((b) => {
+      const linkCell: CellInput =
+        b.imageUrl && b.imageUrl.startsWith('http')
+          ? { text: 'View Bill', hyperlink: b.imageUrl }
+          : b.imageUrl
+          ? 'Embedded (Legacy)'
+          : '—';
+      return [
+        formatDisplayDate(b.date),
+        b.billNo,
+        b.party,
+        b.type,
+        b.amount,
+        b.status,
+        linkCell,
+      ];
+    });
+    const widths = autoFitWidths(cols, rows, cur, rate);
+    const ws = workbook.addWorksheet(sanitizeSheetName(title));
+    const r = writeCenteredHeader(ws, data, 'Bills & Receipts Ledger', cols.length, widths, logoImageId, logo);
+    const totAmt = data.billsList.reduce((a, b) => a + b.amount, 0);
+    const withImageCount = data.billsList.filter((b) => Boolean(b.imageUrl)).length;
+    const res = writeStyledTable(ws, r, cols, rows, cur, rate, [
+      'TOTAL',
+      `${rows.length} Bill(s)`,
+      '',
+      '',
+      totAmt,
+      '',
+      `${withImageCount} Image(s)`,
+    ]);
+    ws.views = [{ state: 'frozen', ySplit: res.headerRow, showGridLines: true }];
+    applyAutoFilter(ws, res.headerRow, res.dataEndRow, cols.length);
+    configurePrintSetup(ws, data, title, res.headerRow);
+  }
+
+  // ------------------------------------------------------------------
+  // 9. INVENTORY WITH STOCK (Low Stock Yellow & Out of Stock Red Rows)
   // ------------------------------------------------------------------
   if (sections.inventory) {
     const title = 'Inventory Stock';
     const cols: SheetColDef[] = [
-      { header: 'SKU', type: 'text', width: 13 },
-      { header: 'Product Name', type: 'text', width: 26 },
-      { header: 'Category', type: 'text', width: 15 },
-      { header: 'Stock Qty', type: 'number', width: 10 },
+      { header: 'SKU / Code', type: 'text', width: 13 },
+      { header: 'Product Name', type: 'text', width: 25 },
+      { header: 'Category', type: 'text', width: 14 },
+      { header: 'Vendor Name', type: 'text', width: 18 },
+      { header: 'Total Stock Qty', type: 'number', width: 12 },
+      { header: 'Stock Sold', type: 'number', width: 10 },
+      { header: 'Stock Remaining', type: 'number', width: 12 },
       { header: 'Reorder Level', type: 'number', width: 12 },
-      { header: 'Stock Status', type: 'status', width: 13 },
-      { header: 'Buy Price', type: 'currency', width: 13 },
-      { header: 'Sell Price', type: 'currency', width: 13 },
-      { header: 'Cost Value', type: 'currency', width: 15 },
-      { header: 'Retail Value', type: 'currency', width: 15 },
+      { header: 'Status', type: 'status', width: 13 },
+      { header: 'Cost Price', type: 'currency', width: 13 },
+      { header: 'Sale Price', type: 'currency', width: 13 },
+      { header: 'Stock Value (Cost)', type: 'currency', width: 15 },
+      { header: 'Stock Value (Sale)', type: 'currency', width: 15 },
       { header: 'Potential Profit', type: 'currency', width: 15 },
       { header: 'Margin %', type: 'percent', width: 10 },
     ];
-    const rows = data.allProducts.map((p) => {
-      const costVal = p.buyPrice * p.stock;
-      const retailVal = p.sellPrice * p.stock;
-      const potProfit = retailVal - costVal;
+    const rows: CellInput[][] = data.allProducts.map((p) => {
+      const sold = data.stockSoldByProduct.get(p.id) ?? 0;
+      const rem = p.stock;
+      const totalStock = rem + sold;
+      const costVal = p.buyPrice * rem;
+      const saleVal = p.sellPrice * rem;
+      const potProfit = saleVal - costVal;
       const margin = p.sellPrice > 0 ? ((p.sellPrice - p.buyPrice) / p.sellPrice) * 100 : 0;
-      const status = p.stock <= 0 ? 'Out of Stock' : p.stock <= p.reorderThreshold ? 'Low Stock' : 'In Stock';
-      return [p.sku, p.name, p.category, p.stock, p.reorderThreshold, status, p.buyPrice, p.sellPrice, costVal, retailVal, potProfit, margin];
+      const status = rem <= 0 ? 'Out of Stock' : rem <= p.reorderThreshold ? 'Low Stock' : 'In Stock';
+      return [
+        p.sku,
+        p.name,
+        p.category,
+        p.vendorName || '—',
+        totalStock,
+        sold,
+        rem,
+        p.reorderThreshold,
+        status,
+        p.buyPrice,
+        p.sellPrice,
+        costVal,
+        saleVal,
+        potProfit,
+        margin,
+      ];
     });
     const widths = autoFitWidths(cols, rows, cur, rate);
     const ws = workbook.addWorksheet(sanitizeSheetName(title));
     const r = writeCenteredHeader(ws, data, 'Inventory with Stock Valuation', cols.length, widths, logoImageId, logo);
-    const totStock = data.allProducts.reduce((a, p) => a + p.stock, 0);
+    const totQty = data.allProducts.reduce((a, p) => a + p.stock + (data.stockSoldByProduct.get(p.id) ?? 0), 0);
+    const totSold = data.allProducts.reduce((a, p) => a + (data.stockSoldByProduct.get(p.id) ?? 0), 0);
+    const totRem = data.allProducts.reduce((a, p) => a + p.stock, 0);
     const totCost = data.allProducts.reduce((a, p) => a + p.buyPrice * p.stock, 0);
     const totRetail = data.allProducts.reduce((a, p) => a + p.sellPrice * p.stock, 0);
     const totPot = totRetail - totCost;
-    const res = writeStyledTable(ws, r, cols, rows, cur, rate, [
-      'TOTAL',
-      `${rows.length} Item(s)`,
-      '',
-      totStock,
-      '',
-      '',
-      '',
-      '',
-      totCost,
-      totRetail,
-      totPot,
-      totRetail > 0 ? (totPot / totRetail) * 100 : 0,
-    ]);
+    const res = writeStyledTable(
+      ws,
+      r,
+      cols,
+      rows,
+      cur,
+      rate,
+      [
+        'TOTAL',
+        `${rows.length} Item(s)`,
+        '',
+        '',
+        totQty,
+        totSold,
+        totRem,
+        '',
+        '',
+        '',
+        '',
+        totCost,
+        totRetail,
+        totPot,
+        totRetail > 0 ? (totPot / totRetail) * 100 : 0,
+      ],
+      0,
+      'No inventory products found.',
+      stockRowHighlight(8)
+    );
     ws.views = [{ state: 'frozen', ySplit: res.headerRow, showGridLines: true }];
+    applyAutoFilter(ws, res.headerRow, res.dataEndRow, cols.length);
     configurePrintSetup(ws, data, title, res.headerRow);
   }
 
   // ------------------------------------------------------------------
-  // 9. PROFIT & LOSS
+  // 10. PROFIT & LOSS
   // ------------------------------------------------------------------
   if (sections.pnl) {
     const title = 'Profit & Loss';
@@ -1143,6 +1331,7 @@ export async function exportFullSystemExcel(
       data.kpis.profitMarginPct,
     ]);
     ws.views = [{ state: 'frozen', ySplit: res.headerRow, showGridLines: true }];
+    applyAutoFilter(ws, res.headerRow, res.dataEndRow, cols.length);
     configurePrintSetup(ws, data, title, res.headerRow);
   }
 

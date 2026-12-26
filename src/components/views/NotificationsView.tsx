@@ -104,7 +104,7 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
               return (
                 <div
                   key={item.key}
-                  className={`p-4 sm:px-5 sm:py-4 flex flex-wrap items-center justify-between gap-4 transition-colors ${
+                  className={`p-4 sm:px-5 sm:py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 transition-colors ${
                     item.seen ? 'opacity-60 bg-slate-50/60' : 'bg-white hover:bg-slate-50/70'
                   }`}
                 >
@@ -116,7 +116,7 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
                     </div>
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-display text-[14px] font-semibold text-[#0F172A]">
+                        <span className="font-display text-[14px] font-semibold text-[#0F172A] break-words">
                           {item.title}
                         </span>
                         <span
@@ -125,7 +125,7 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
                           {badgeLabel}
                         </span>
                       </div>
-                      <p className="text-[12.5px] text-[#64748B] mt-0.5 leading-relaxed">
+                      <p className="text-[12.5px] text-[#64748B] mt-0.5 leading-relaxed break-words">
                         {item.message}
                       </p>
                       {item.date && (
@@ -137,7 +137,7 @@ export const NotificationsView: React.FC<NotificationsViewProps> = ({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2 shrink-0 sm:pl-0 pl-[54px]">
                     <button
                       type="button"
                       onClick={() => onNavigate(item.targetModule)}

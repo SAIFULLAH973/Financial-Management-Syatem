@@ -35,6 +35,8 @@ interface VendorsViewProps {
     dueDate: string;
     paymentMethod?: PaymentMethod;
     proofImage?: string;
+    phone?: string;
+    address?: string;
   }) => Promise<void>;
   onPayVendor: (
     vendor: VendorRecord,
@@ -66,6 +68,8 @@ export const VendorsView: React.FC<VendorsViewProps> = ({
   const [dueDate, setDueDate] = useState(getTodayISO());
   const [initMethod, setInitMethod] = useState<PaymentMethod>('Bank Transfer');
   const [initProof, setInitProof] = useState<string | undefined>(undefined);
+  const [phone, setPhone] = useState('');
+  const [address, setAddress] = useState('');
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -165,11 +169,15 @@ export const VendorsView: React.FC<VendorsViewProps> = ({
         dueDate,
         paymentMethod: initMethod,
         proofImage: initProof,
+        phone: phone.trim() || undefined,
+        address: address.trim() || undefined,
       });
       setVendorName('');
       setItemDescription('');
       setTotalAmount('');
       setInitialPaid('0');
+      setPhone('');
+      setAddress('');
       setInitProof(undefined);
       setAddVendorOpen(false);
     } catch {
@@ -252,49 +260,114 @@ export const VendorsView: React.FC<VendorsViewProps> = ({
 
       {/* Summary Strip */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bk-card p-5">
-          <div className="flex items-center gap-3">
+        <div className="bk-card p-4 sm:p-5 min-w-0 overflow-hidden">
+          <div className="flex items-center gap-3 min-w-0">
             <span className="w-10 h-10 rounded-full bg-slate-100 text-[#0F172A] flex items-center justify-center shrink-0">
               <Briefcase className="w-5 h-5" />
             </span>
-            <span className="text-[13px] font-medium text-[#64748B]">Active Vendors</span>
+            <span className="text-[13px] font-medium text-[#64748B] truncate">Active Vendors</span>
           </div>
-          <div className="mt-3 font-display text-[23px] font-bold text-[#0F172A] tabular-nums">
+          <div className="mt-3 font-display text-[20px] sm:text-[22px] font-bold text-[#0F172A] tabular-nums leading-tight break-words">
             {vendors.length}
           </div>
         </div>
 
-        <div className="bk-card p-5">
-          <div className="flex items-center gap-3">
+        <div className="bk-card p-4 sm:p-5 min-w-0 overflow-hidden">
+          <div className="flex items-center gap-3 min-w-0">
             <span className="w-10 h-10 rounded-full bg-emerald-50 text-[#16A34A] flex items-center justify-center shrink-0">
               <CheckCircle2 className="w-5 h-5" />
             </span>
-            <span className="text-[13px] font-medium text-[#64748B]">Total Paid</span>
+            <span className="text-[13px] font-medium text-[#64748B] truncate">Total Paid</span>
           </div>
-          <div className="mt-3 font-display text-[23px] font-bold text-[#16A34A] tabular-nums">
+          <div className="mt-3 font-display text-[20px] sm:text-[22px] font-bold text-[#16A34A] tabular-nums leading-tight break-words">
             {formatMoney(totalPaid, currency, exchangeRate)}
           </div>
         </div>
 
-        <div className="bk-card p-5">
-          <div className="flex items-center gap-3">
+        <div className="bk-card p-4 sm:p-5 min-w-0 overflow-hidden">
+          <div className="flex items-center gap-3 min-w-0">
             <span className="w-10 h-10 rounded-full bg-red-50 text-[#DC2626] flex items-center justify-center shrink-0">
               <AlertCircle className="w-5 h-5" />
             </span>
-            <span className="text-[13px] font-medium text-[#64748B]">Remaining Payable</span>
+            <span className="text-[13px] font-medium text-[#64748B] truncate">Remaining Payable</span>
           </div>
-          <div className="mt-3 font-display text-[23px] font-bold text-[#DC2626] tabular-nums">
+          <div className="mt-3 font-display text-[20px] sm:text-[22px] font-bold text-[#DC2626] tabular-nums leading-tight break-words">
             {formatMoney(totalDue, currency, exchangeRate)}
           </div>
         </div>
       </div>
 
-      {/* Full-Width Vendors Table */}
-      <section className="bk-card p-6">
+      {/* Full-Width Vendors Table (Desktop) + Cards (Mobile) */}
+      <section className="bk-card p-4 sm:p-6">
         <h3 className="font-display text-[16px] font-bold text-[#0F172A] mb-4">
           Vendor Accounts ({vendors.length})
         </h3>
-        <div className="overflow-x-auto">
+
+        {/* Mobile Cards */}
+        <div className="md:hidden space-y-3">
+          {vendors.map((v) => {
+            const rem = Math.max(0, v.totalAmount - v.paidAmount);
+            return (
+              <div key={v.id} className="rounded-xl border border-slate-200/80 bg-slate-50/40 p-3.5 space-y-2.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-semibold text-[14px] text-[#0F172A] break-words">{v.vendorName}</div>
+                    <div className="text-[11.5px] text-[#64748B] break-words">{v.itemDescription}</div>
+                    {(v.phone || v.address) && (
+                      <div className="text-[11px] text-[#64748B] mt-0.5 break-words">
+                        {[v.phone, v.address].filter(Boolean).join(' · ')}
+                      </div>
+                    )}
+                  </div>
+                  <StatusLabel status={v.status === 'Partial' ? 'Pending' : v.status} />
+                </div>
+                <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-200/60 text-[11.5px] tabular-nums">
+                  <div>
+                    <span className="block text-[#64748B]">Total</span>
+                    <span className="font-semibold text-[#0F172A]">{formatMoney(v.totalAmount, currency, exchangeRate)}</span>
+                  </div>
+                  <div>
+                    <span className="block text-[#64748B]">Paid</span>
+                    <span className="font-semibold text-[#16A34A]">{formatMoney(v.paidAmount, currency, exchangeRate)}</span>
+                  </div>
+                  <div className="text-right">
+                    <span className="block text-[#64748B]">Remaining</span>
+                    <span className="font-bold text-[#DC2626]">{formatMoney(rem, currency, exchangeRate)}</span>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                  <span className="text-[11.5px] text-[#64748B]">Due: {formatDisplayDate(v.dueDate)}</span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleOpenHistory(v)}
+                      className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[11.5px] font-semibold text-[#0F172A] cursor-pointer"
+                    >
+                      <History className="w-3.5 h-3.5" /> History
+                    </button>
+                    {rem > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => openPaymentModal(v)}
+                        className="inline-flex items-center gap-1 rounded-xl bg-gradient-to-r from-[#0F766E] to-[#14B8A6] px-3 py-1.5 text-[11.5px] font-semibold text-white cursor-pointer"
+                      >
+                        <CreditCard className="w-3.5 h-3.5" /> Pay
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+          {vendors.length === 0 && (
+            <div className="py-10 text-center text-[13px] text-[#94A3B8]">
+              No vendor payables yet. Tap <strong className="text-[#0F172A]">+ Add New Vendor</strong> to add your first supplier.
+            </div>
+          )}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
@@ -315,6 +388,11 @@ export const VendorsView: React.FC<VendorsViewProps> = ({
                     <td className="py-3.5 pr-3">
                       <div className="font-semibold text-[#0F172A]">{v.vendorName}</div>
                       <div className="text-[11.5px] text-[#64748B]">{v.itemDescription}</div>
+                      {(v.phone || v.address) && (
+                        <div className="text-[11px] text-[#94A3B8]">
+                          {[v.phone, v.address].filter(Boolean).join(' · ')}
+                        </div>
+                      )}
                     </td>
                     <td className="py-3.5 px-3 text-right text-[#0F172A] font-medium tabular-nums whitespace-nowrap">
                       {formatMoney(v.totalAmount, currency, exchangeRate)}
@@ -392,7 +470,17 @@ export const VendorsView: React.FC<VendorsViewProps> = ({
               className="bk-input"
             />
           </div>
-          <div className="grid grid-cols-2 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label className="block text-[12px] font-semibold text-[#334155] mb-1.5">Phone (Optional)</label>
+              <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="e.g. 0300-1234567" className="bk-input" />
+            </div>
+            <div>
+              <label className="block text-[12px] font-semibold text-[#334155] mb-1.5">Address (Optional)</label>
+              <input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="City / Market address" className="bk-input" />
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label className="block text-[12px] font-semibold text-[#334155] mb-1.5">Total Cost ({getCurrencySymbol(currency)})</label>
               <input type="number" min="0.01" step="any" required value={totalAmount} onChange={(e) => setTotalAmount(e.target.value)} className="bk-input tabular-nums" />
@@ -421,7 +509,7 @@ export const VendorsView: React.FC<VendorsViewProps> = ({
                   ))}
                 </select>
               </div>
-              <ProofUpload label="Initial Payment Proof" value={initProof} onChange={setInitProof} />
+              <ProofUpload label="Initial Payment Proof" folder="vendors" value={initProof} onChange={setInitProof} />
             </>
           )}
           {formError && <p className="text-[12px] font-medium text-[#DC2626]">{formError}</p>}
@@ -476,7 +564,7 @@ export const VendorsView: React.FC<VendorsViewProps> = ({
             </div>
           )}
 
-          <div className="grid grid-cols-2 gap-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
               <label className="block text-[12px] font-semibold text-[#334155] mb-1.5">Amount ({getCurrencySymbol(currency)})</label>
               <input
@@ -504,7 +592,7 @@ export const VendorsView: React.FC<VendorsViewProps> = ({
             </div>
           </div>
 
-          <ProofUpload label="Upload Payment Proof" value={payProof} onChange={setPayProof} />
+          <ProofUpload label="Upload Payment Proof" folder="vendors" value={payProof} onChange={setPayProof} />
 
           <div>
             <label className="block text-[12px] font-semibold text-[#334155] mb-1.5">Notes (Optional)</label>

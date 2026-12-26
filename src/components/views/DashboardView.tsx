@@ -262,110 +262,110 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </div>
 
       {/* Top 5 Executive KPI Cards (Net Profit Highlighted Gradient) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5 gap-4">
         {/* Total Cash Flow */}
-        <div className="bk-card p-5 flex flex-col justify-between">
-          <div className="flex items-center gap-3">
-            <span className="w-10 h-10 rounded-full bg-teal-50 text-[#0F766E] flex items-center justify-center shrink-0">
+        <div className="bk-card p-4 sm:p-5 flex flex-col justify-between min-w-0 overflow-hidden">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-teal-50 text-[#0F766E] flex items-center justify-center shrink-0">
               <CircleDollarSign className="w-5 h-5" />
             </span>
-            <span className="text-[13px] font-medium text-[#64748B]">Total Cash Flow</span>
+            <span className="text-[13px] font-medium text-[#64748B] truncate min-w-0">Total Cash Flow</span>
           </div>
-          <div className="mt-4 font-display text-[22px] font-bold text-[#0F172A] tabular-nums tracking-tight">
+          <div className="mt-3.5 font-display text-[19px] sm:text-[21px] font-bold text-[#0F172A] tabular-nums tracking-tight leading-tight break-words">
             {formatMoney(metrics.totalCashFlow, currency, exchangeRate)}
           </div>
-          <div className="mt-2.5 flex items-end justify-between gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-[#16A34A]">
-              <TrendingUp className="w-3 h-3" /> {sales.length} sales
+          <div className="mt-2.5 flex flex-wrap items-end justify-between gap-2 min-w-0">
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-[#16A34A] whitespace-nowrap">
+              <TrendingUp className="w-3 h-3 shrink-0" /> {sales.length} sales
             </span>
-            <MiniSparkline values={incomeSpark} color="#14B8A6" height={24} />
+            <MiniSparkline values={incomeSpark} color="#14B8A6" height={22} />
           </div>
         </div>
 
         {/* Cash in Hand */}
-        <div className="bk-card p-5 flex flex-col justify-between">
-          <div className="flex items-center gap-3">
-            <span className="w-10 h-10 rounded-full bg-emerald-50 text-[#16A34A] flex items-center justify-center shrink-0">
+        <div className="bk-card p-4 sm:p-5 flex flex-col justify-between min-w-0 overflow-hidden">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-emerald-50 text-[#16A34A] flex items-center justify-center shrink-0">
               <Wallet className="w-5 h-5" />
             </span>
-            <span className="text-[13px] font-medium text-[#64748B]">Cash in Hand</span>
+            <span className="text-[13px] font-medium text-[#64748B] truncate min-w-0">Cash in Hand</span>
           </div>
-          <div className="mt-4 font-display text-[22px] font-bold text-[#0F172A] tabular-nums tracking-tight">
+          <div className="mt-3.5 font-display text-[19px] sm:text-[21px] font-bold text-[#0F172A] tabular-nums tracking-tight leading-tight break-words">
             {formatMoney(metrics.cashInHand, currency, exchangeRate)}
           </div>
-          <div className="mt-2.5 flex items-end justify-between gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-[#16A34A]">
-              <TrendingUp className="w-3 h-3" /> Active drawer
+          <div className="mt-2.5 flex flex-wrap items-end justify-between gap-2 min-w-0">
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-[#16A34A] whitespace-nowrap">
+              <TrendingUp className="w-3 h-3 shrink-0" /> Active drawer
             </span>
-            <MiniSparkline values={incomeSpark.map((v) => v * 0.6)} color="#16A34A" height={24} />
+            <MiniSparkline values={incomeSpark.map((v) => v * 0.6)} color="#16A34A" height={22} />
           </div>
         </div>
 
         {/* Net Profit HERO CARD */}
-        <div className="bk-card-hero p-5 text-white flex flex-col justify-between relative overflow-hidden">
+        <div className="bk-card-hero p-4 sm:p-5 text-white flex flex-col justify-between relative min-w-0 overflow-hidden">
           <div className="pointer-events-none absolute -right-8 -top-8 w-28 h-28 rounded-full bg-white/10" />
-          <div className="relative flex items-center gap-3">
-            <span className="w-10 h-10 rounded-full bg-white/20 text-white flex items-center justify-center shrink-0">
+          <div className="relative flex items-center gap-3 min-w-0">
+            <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-white/20 text-white flex items-center justify-center shrink-0">
               <BarChart3 className="w-5 h-5" />
             </span>
-            <span className="text-[13px] font-semibold text-white/90">Net Profit</span>
+            <span className="text-[13px] font-semibold text-white/90 truncate min-w-0">Net Profit</span>
           </div>
-          <div className="relative mt-4 font-display text-[23px] font-extrabold text-white tabular-nums tracking-tight">
+          <div className="relative mt-3.5 font-display text-[20px] sm:text-[22px] font-extrabold text-white tabular-nums tracking-tight leading-tight break-words">
             {formatMoney(metrics.netProfit, currency, exchangeRate)}
           </div>
-          <div className="relative mt-2.5 flex items-end justify-between gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur-xs">
-              {metrics.netProfit >= 0 ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
+          <div className="relative mt-2.5 flex flex-wrap items-end justify-between gap-2 min-w-0">
+            <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur-xs whitespace-nowrap">
+              {metrics.netProfit >= 0 ? <TrendingUp className="w-3 h-3 shrink-0" /> : <TrendingDown className="w-3 h-3 shrink-0" />}
               {metrics.totalCashFlow > 0
                 ? `${((metrics.netProfit / metrics.totalCashFlow) * 100).toFixed(1)}% margin`
                 : 'Live net'}
             </span>
-            <MiniSparkline values={profitSpark} color="#FFFFFF" height={24} />
+            <MiniSparkline values={profitSpark} color="#FFFFFF" height={22} />
           </div>
         </div>
 
         {/* Bank + Wallets */}
-        <div className="bk-card p-5 flex flex-col justify-between">
-          <div className="flex items-center gap-3">
-            <span className="w-10 h-10 rounded-full bg-slate-100 text-[#0F172A] flex items-center justify-center shrink-0">
+        <div className="bk-card p-4 sm:p-5 flex flex-col justify-between min-w-0 overflow-hidden">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-slate-100 text-[#0F172A] flex items-center justify-center shrink-0">
               <Landmark className="w-5 h-5" />
             </span>
-            <span className="text-[13px] font-medium text-[#64748B]">Bank + Wallets</span>
+            <span className="text-[13px] font-medium text-[#64748B] truncate min-w-0">Bank + Wallets</span>
           </div>
-          <div className="mt-4 font-display text-[22px] font-bold text-[#0F172A] tabular-nums tracking-tight">
+          <div className="mt-3.5 font-display text-[19px] sm:text-[21px] font-bold text-[#0F172A] tabular-nums tracking-tight leading-tight break-words">
             {formatMoney(metrics.bankAndWallets, currency, exchangeRate)}
           </div>
-          <div className="mt-2.5 space-y-1.5">
+          <div className="mt-2.5 space-y-1.5 min-w-0">
             <div className="h-2 w-full rounded-full bg-slate-100 overflow-hidden flex">
               <div className="h-full bg-[#0F172A]" style={{ width: `${bankSharePct}%` }} />
               <div className="h-full bg-[#14B8A6] flex-1" />
             </div>
-            <div className="flex items-center justify-between text-[11px] text-[#64748B] tabular-nums">
-              <span className="inline-flex items-center gap-1">
-                <Building2 className="w-3 h-3" /> {formatMoney(metrics.bankBalance, currency, exchangeRate)}
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-[#64748B] tabular-nums">
+              <span className="inline-flex items-center gap-1 min-w-0 truncate">
+                <Building2 className="w-3 h-3 shrink-0" /> {formatMoney(metrics.bankBalance, currency, exchangeRate)}
               </span>
-              <span className="inline-flex items-center gap-1 text-[#0F766E]">
-                <Smartphone className="w-3 h-3" /> {formatMoney(metrics.digitalWallets, currency, exchangeRate)}
+              <span className="inline-flex items-center gap-1 text-[#0F766E] min-w-0 truncate">
+                <Smartphone className="w-3 h-3 shrink-0" /> {formatMoney(metrics.digitalWallets, currency, exchangeRate)}
               </span>
             </div>
           </div>
         </div>
 
         {/* Total Income vs Expense */}
-        <div className="bk-card p-5 flex flex-col justify-between">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[13px] font-medium text-[#64748B]">Income vs Expense</span>
+        <div className="bk-card p-4 sm:p-5 flex flex-col justify-between min-w-0 overflow-hidden sm:col-span-2 lg:col-span-2 2xl:col-span-1">
+          <div className="flex items-center justify-between gap-2 min-w-0">
+            <span className="text-[13px] font-medium text-[#64748B] truncate">Income vs Expense</span>
           </div>
-          <div className="mt-3 space-y-1.5 text-[12.5px] tabular-nums">
-            <div className="flex items-center justify-between">
-              <span className="text-[#64748B]">Income</span>
-              <span className="font-display font-bold text-[#16A34A]">
+          <div className="mt-3 space-y-1.5 text-[12.5px] tabular-nums min-w-0">
+            <div className="flex items-center justify-between gap-2 min-w-0">
+              <span className="text-[#64748B] shrink-0">Income</span>
+              <span className="font-display font-bold text-[#16A34A] truncate">
                 {formatMoney(metrics.totalCashFlow, currency, exchangeRate)}
               </span>
             </div>
-            <div className="flex items-center justify-between">
-              <span className="text-[#64748B]">Expense</span>
-              <span className="font-display font-bold text-[#DC2626]">
+            <div className="flex items-center justify-between gap-2 min-w-0">
+              <span className="text-[#64748B] shrink-0">Expense</span>
+              <span className="font-display font-bold text-[#DC2626] truncate">
                 {formatMoney(metrics.totalExpense, currency, exchangeRate)}
               </span>
             </div>
@@ -378,7 +378,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
       {/* Middle Row: Large Smooth Multi-line Chart + Expense Breakdown Donut */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <section className="lg:col-span-7 xl:col-span-8 bk-card p-6">
+        <section className="lg:col-span-7 xl:col-span-8 bk-card p-4 sm:p-6 min-w-0 overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
               <h3 className="font-display text-[16px] font-bold text-[#0F172A]">
@@ -417,7 +417,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           />
         </section>
 
-        <section className="lg:col-span-5 xl:col-span-4 bk-card p-6 flex flex-col justify-between">
+        <section className="lg:col-span-5 xl:col-span-4 bk-card p-4 sm:p-6 flex flex-col justify-between min-w-0 overflow-hidden">
           <div className="flex items-start justify-between gap-2 mb-4">
             <div>
               <h3 className="font-display text-[16px] font-bold text-[#0F172A]">
@@ -439,7 +439,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
       {/* Bottom Row: Income Source Channel Bars + Recent Transactions */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <section className="lg:col-span-5 bk-card p-6">
+        <section className="lg:col-span-5 bk-card p-4 sm:p-6 min-w-0 overflow-hidden">
           <div className="flex items-start justify-between gap-2 mb-3">
             <div>
               <h3 className="font-display text-[16px] font-bold text-[#0F172A]">
@@ -457,7 +457,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           />
         </section>
 
-        <section className="lg:col-span-7 bk-card p-6">
+        <section className="lg:col-span-7 bk-card p-4 sm:p-6 min-w-0 overflow-hidden">
           <div className="flex items-center justify-between gap-2 mb-4">
             <div>
               <h3 className="font-display text-[16px] font-bold text-[#0F172A]">
@@ -468,14 +468,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('sales')}
-              className="text-[12.5px] font-semibold text-[#0F766E] hover:underline cursor-pointer"
+              className="text-[12.5px] font-semibold text-[#0F766E] hover:underline cursor-pointer shrink-0"
             >
               View All →
             </button>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+          <div className="overflow-x-auto -mx-4 px-4 sm:mx-0 sm:px-0">
+            <table className="w-full min-w-[540px] text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-100 text-[11px] font-semibold uppercase tracking-wider text-[#64748B]">
                   <th className="py-2.5 pr-3">Transaction</th>
@@ -545,7 +545,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
       </div>
 
       {/* Dedicated Low Stock Alerts Amber Card */}
-      <section className="rounded-2xl border border-amber-200/80 bg-gradient-to-r from-amber-50/90 via-white to-amber-50/40 p-5 shadow-[0_4px_20px_-8px_rgba(245,158,11,0.18)]">
+      <section className="rounded-2xl border border-amber-200/80 bg-gradient-to-r from-amber-50/90 via-white to-amber-50/40 p-4 sm:p-5 shadow-[0_4px_20px_-8px_rgba(245,158,11,0.18)]">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
           <div className="flex items-center gap-3">
             <span className="w-10 h-10 rounded-full bg-amber-100 text-[#B45309] flex items-center justify-center shrink-0">
@@ -576,9 +576,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             {lowStockItems.map((item) => (
               <div
                 key={item.id}
-                className="flex items-center justify-between gap-3 rounded-xl border border-amber-200/70 bg-white px-3.5 py-2.5"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200/70 bg-white px-3.5 py-2.5 min-w-0 overflow-hidden"
               >
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <div className="text-[13px] font-semibold text-[#0F172A] truncate">{item.name}</div>
                   <div className="text-[11.5px] font-medium text-[#DC2626] tabular-nums">
                     {item.stock === 0 ? 'Out of stock' : `${item.stock} left`} · min {item.reorderThreshold}

@@ -111,6 +111,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
   }, [workspace.currency]);
 
   useEffect(() => {
+    setLogoDataUrl(workspace.logoDataUrl || undefined);
+  }, [workspace.logoDataUrl]);
+
+  useEffect(() => {
     setRateInput(String(activeRate));
     if (workspace.exchangeRateSource) {
       setRateSource(workspace.exchangeRateSource);
@@ -330,8 +334,26 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
 
         <ProofUpload
           label="Business Logo"
+          folder="logos"
           value={logoDataUrl}
-          onChange={setLogoDataUrl}
+          onChange={(nextUrl) => {
+            setLogoDataUrl(nextUrl);
+            void onSaveSettings({ logoDataUrl: nextUrl ?? '' })
+              .then(() => {
+                setSaveMessage({
+                  text: nextUrl
+                    ? 'Business logo uploaded to Cloudinary and saved across the app.'
+                    : 'Business logo removed.',
+                  ok: true,
+                });
+              })
+              .catch((err) => {
+                setSaveMessage({
+                  text: err instanceof Error ? err.message : 'Could not save logo URL.',
+                  ok: false,
+                });
+              });
+          }}
         />
 
         {/* Currency & Exchange Rate */}

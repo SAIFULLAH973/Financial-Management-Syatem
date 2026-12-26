@@ -25,6 +25,7 @@ export type ReportSectionId =
   | 'vendors'
   | 'vendorPayments'
   | 'expenses'
+  | 'bills'
   | 'inventory'
   | 'pnl';
 
@@ -52,37 +53,43 @@ export const REPORT_SECTIONS: ReportSectionMeta[] = [
     id: 'sales',
     label: 'Sales / Orders',
     sheetName: 'Sales & Orders',
-    description: 'Complete sales ledger with pricing, discounts & profits',
+    description: 'Complete sales ledger with invoice, customer, discount & profit',
   },
   {
     id: 'products',
     label: 'Products',
     sheetName: 'Products',
-    description: 'Full product catalog with buy/sell pricing & margins',
+    description: 'Item-by-item product catalog with stock sold, remaining & value',
   },
   {
     id: 'vendors',
     label: 'Vendors',
     sheetName: 'Vendors',
-    description: 'All vendor accounts, billed totals & remaining dues',
+    description: 'Vendor contacts, supplied products, paid, pending & last payment',
   },
   {
     id: 'vendorPayments',
     label: 'Vendor Payments',
     sheetName: 'Vendor Payments',
-    description: 'Complete disbursement history across vendors',
+    description: 'Complete payment history with running remaining balance',
   },
   {
     id: 'expenses',
     label: 'Expenses',
     sheetName: 'Expenses',
-    description: 'All bills, deadlines, statuses, fines & payment methods',
+    description: 'All bills, paid-to, categories, methods, fines & statuses',
+  },
+  {
+    id: 'bills',
+    label: 'Bills & Receipts',
+    sheetName: 'Bills',
+    description: 'All bills and payment proofs with clickable Cloudinary image links',
   },
   {
     id: 'inventory',
     label: 'Inventory with Stock',
     sheetName: 'Inventory Stock',
-    description: 'Live stock quantities, reorder status & stock valuation',
+    description: 'Live stock quantities, Low/Out-of-Stock highlights & valuations',
   },
   {
     id: 'pnl',
@@ -100,6 +107,7 @@ export const DEFAULT_REPORT_SECTIONS: Record<ReportSectionId, boolean> = {
   vendors: true,
   vendorPayments: true,
   expenses: true,
+  bills: true,
   inventory: true,
   pnl: true,
 };
@@ -158,7 +166,19 @@ export interface NormalizedVendorPaymentRow {
   paymentDate: string;
   paymentMethod: string;
   amount: number;
+  remainingAfter: number;
   notes: string;
+  proofImage?: string;
+}
+
+export interface BillReportRow {
+  date: string;
+  billNo: string;
+  party: string;
+  type: 'Expense Bill' | 'Sale Receipt' | 'Vendor Payment';
+  amount: number;
+  status: string;
+  imageUrl?: string;
 }
 
 export interface FullReportData {
@@ -247,6 +267,11 @@ export interface FullReportData {
   productById: Map<string, ProductRecord>;
   // Vendor lookup by id
   vendorById: Map<string, VendorRecord>;
+  // Enriched cross-table metrics
+  stockSoldByProduct: Map<string, number>;
+  productCountByVendor: Map<string, number>;
+  lastPaymentByVendor: Map<string, string>;
+  billsList: BillReportRow[];
 }
 
 function addDaysISO(iso: string, delta: number): string {
@@ -376,7 +401,9 @@ export function buildFullReportData(input: FullReportInput): FullReportData {
       paymentDate: (vp.paymentDate || '').slice(0, 10),
       paymentMethod: vp.paymentMethod || 'Bank Transfer',
       amount: vp.amount,
+      remainingAfter: 0,
       notes: vp.notes || '',
+      proofImage: vp.proofImage,
     };
   });
 
@@ -392,11 +419,53 @@ export function buildFullReportData(input: FullReportInput): FullReportData {
         paymentDate: (v.dueDate || getTodayISO()).slice(0, 10),
         paymentMethod: 'Bank Transfer',
         amount: diff,
+        remainingAfter: 0,
         notes: 'Recorded initial / settled payment',
       });
     }
   });
+
+  // Compute chronological running remaining balance per vendor
+  const paymentsGrouped = new Map<string, NormalizedVendorPaymentRow[]>();
+  normalizedPayments.forEach((p) => {
+    const arr = paymentsGrouped.get(p.vendorId) ?? [];
+    arr.push(p);
+    paymentsGrouped.set(p.vendorId, arr);
+  });
+  paymentsGrouped.forEach((rows, vendorId) => {
+    const v = vendorById.get(vendorId);
+    let running = v ? v.totalAmount : rows.reduce((s, r) => s + r.amount, 0);
+    rows.sort((a, b) => a.paymentDate.localeCompare(b.paymentDate));
+    rows.forEach((r) => {
+      running = Math.max(0, running - r.amount);
+      r.remainingAfter = running;
+    });
+  });
+
   normalizedPayments.sort((a, b) => b.paymentDate.localeCompare(a.paymentDate));
+
+  // Cross-table enriched lookups
+  const stockSoldByProduct = new Map<string, number>();
+  sales.forEach((s) => {
+    stockSoldByProduct.set(s.productId, (stockSoldByProduct.get(s.productId) ?? 0) + s.quantity);
+  });
+
+  const productCountByVendor = new Map<string, number>();
+  products.forEach((p) => {
+    const key = (p.vendorName || '').trim().toLowerCase();
+    if (key) {
+      productCountByVendor.set(key, (productCountByVendor.get(key) ?? 0) + 1);
+    }
+  });
+
+  const lastPaymentByVendor = new Map<string, string>();
+  normalizedPayments.forEach((p) => {
+    if (!p.paymentDate) return;
+    const prev = lastPaymentByVendor.get(p.vendorId);
+    if (!prev || p.paymentDate > prev) {
+      lastPaymentByVendor.set(p.vendorId, p.paymentDate);
+    }
+  });
 
   const allDates: string[] = [
     ...sales.map((s) => s.saleDate),
@@ -804,6 +873,41 @@ export function buildFullReportData(input: FullReportInput): FullReportData {
     minute: '2-digit',
   });
 
+  // Unified Bills & Receipts ledger (all expenses + sales/vendor payments that carry a bill/proof)
+  const billsList: BillReportRow[] = [
+    ...filteredExpenses.map((e) => ({
+      date: (e.date || '').slice(0, 10),
+      billNo: e.billNo || `EXP-${e.id.slice(-6).toUpperCase()}`,
+      party: e.paidTo || e.category || e.title,
+      type: 'Expense Bill' as const,
+      amount: e.amount + (e.fineAmount || 0),
+      status: e.status,
+      imageUrl: e.proofImage,
+    })),
+    ...filteredSales
+      .filter((s) => Boolean(s.proofImage || s.invoiceNo))
+      .map((s) => ({
+        date: (s.saleDate || '').slice(0, 10),
+        billNo: s.invoiceNo || `INV-${s.id.slice(-6).toUpperCase()}`,
+        party: s.customerName || 'Walk-in Customer',
+        type: 'Sale Receipt' as const,
+        amount: s.totalAmount,
+        status: 'Paid',
+        imageUrl: s.proofImage,
+      })),
+    ...filteredVendorPayments
+      .filter((vp) => Boolean(vp.proofImage))
+      .map((vp) => ({
+        date: vp.paymentDate,
+        billNo: `VPY-${vp.id.slice(-6).toUpperCase()}`,
+        party: vp.vendorName,
+        type: 'Vendor Payment' as const,
+        amount: vp.amount,
+        status: 'Paid',
+        imageUrl: vp.proofImage,
+      })),
+  ].sort((a, b) => b.date.localeCompare(a.date));
+
   return {
     businessName: workspace.businessName || 'BrandKrafte',
     generatedBy: generatedBy || 'Account Owner',
@@ -861,5 +965,9 @@ export function buildFullReportData(input: FullReportInput): FullReportData {
     recentTransactions,
     productById,
     vendorById,
+    stockSoldByProduct,
+    productCountByVendor,
+    lastPaymentByVendor,
+    billsList,
   };
 }

@@ -30,9 +30,14 @@ const ZEBRA_RGB: [number, number, number] = [248, 250, 252]; // #F8FAFC
 const BORDER_RGB: [number, number, number] = [203, 213, 225]; // #CBD5E1
 const DANGER_RGB: [number, number, number] = [220, 38, 38]; // #DC2626
 const SUCCESS_RGB: [number, number, number] = [21, 128, 61]; // #15803D
+const WARN_TEXT_RGB: [number, number, number] = [146, 64, 14]; // #92400E
+const LINK_BLUE_RGB: [number, number, number] = [2, 132, 199]; // #0284C7
+const LOW_STOCK_RGB: [number, number, number] = [254, 249, 195]; // #FEF9C3
+const OUT_STOCK_RGB: [number, number, number] = [254, 226, 226]; // #FEE2E2
 
 type Align = 'left' | 'right' | 'center';
-type ColKind = 'text' | 'currency' | 'number' | 'percent' | 'date' | 'status';
+type ColKind = 'text' | 'currency' | 'number' | 'percent' | 'date' | 'status' | 'link';
+type PdfCellInput = string | number | null | undefined | { text: string; url: string };
 
 interface PdfCol {
   header: string;
@@ -49,12 +54,13 @@ function alignOf(col: PdfCol): Align {
 }
 
 function fmtCell(
-  val: string | number | null | undefined,
+  val: PdfCellInput,
   col: PdfCol,
   currency: CurrencyCode,
   rate: number
 ): string {
   if (val === null || val === undefined || val === '') return '—';
+  if (typeof val === 'object' && 'text' in val) return val.text;
   if (typeof val === 'number' && Number.isFinite(val)) {
     if (col.kind === 'currency') return formatMoney(val, currency, rate);
     if (col.kind === 'percent') return `${val.toFixed(1)}%`;
@@ -126,12 +132,13 @@ export async function exportFullSystemPdf(
 
   const drawDataTable = (
     cols: PdfCol[],
-    rows: (string | number | null | undefined)[][],
-    totalsRow?: (string | number | null | undefined)[],
+    rows: PdfCellInput[][],
+    totalsRow?: PdfCellInput[],
     emptyMsg = 'No records found for the selected date range.',
     startX = marginX,
     tableWidth = contentW,
-    fontSize = 7.6
+    fontSize = 7.2,
+    getRowBg?: (row: PdfCellInput[]) => [number, number, number] | null
   ): number => {
     const totalW = cols.reduce((s, c) => s + c.weight, 0);
     const columnStyles: Record<
@@ -179,8 +186,8 @@ export async function exportFullSystemPdf(
         fillColor: ACCENT_RGB,
         textColor: [255, 255, 255],
         fontStyle: 'bold',
-        fontSize: Math.min(8.2, fontSize + 0.3),
-        cellPadding: { top: 5.5, right: 5, bottom: 5.5, left: 5 },
+        fontSize: Math.min(8, fontSize + 0.3),
+        cellPadding: { top: 5, right: 4, bottom: 5, left: 4 },
         lineColor: ACCENT_RGB,
         lineWidth: 0.4,
         valign: 'middle',
@@ -189,7 +196,7 @@ export async function exportFullSystemPdf(
         font: 'helvetica',
         fontSize,
         textColor: TEXT_DARK_RGB,
-        cellPadding: { top: 4.5, right: 5, bottom: 4.5, left: 5 },
+        cellPadding: { top: 4, right: 4, bottom: 4, left: 4 },
         lineColor: BORDER_RGB,
         lineWidth: 0.35,
         overflow: 'linebreak',
@@ -216,7 +223,16 @@ export async function exportFullSystemPdf(
             return;
           }
           if (rows.length > 0) {
-            const raw = rows[hook.row.index]?.[hook.column.index];
+            const rowData = rows[hook.row.index];
+            const rowBg = getRowBg && rowData ? getRowBg(rowData) : null;
+            if (rowBg) {
+              hook.cell.styles.fillColor = rowBg;
+            }
+            const raw = rowData?.[hook.column.index];
+            if (raw && typeof raw === 'object' && 'url' in raw) {
+              hook.cell.styles.textColor = LINK_BLUE_RGB;
+              hook.cell.styles.fontStyle = 'bold';
+            }
             if (col.kind === 'currency' && typeof raw === 'number' && raw < 0) {
               hook.cell.styles.textColor = DANGER_RGB;
             }
@@ -226,8 +242,13 @@ export async function exportFullSystemPdf(
             if (col.kind === 'status' && typeof raw === 'string') {
               const lower = raw.toLowerCase();
               hook.cell.styles.fontStyle = 'bold';
-              if (lower.includes('paid') && !lower.includes('unpaid') && !lower.includes('late')) {
+              if (
+                (lower.includes('paid') && !lower.includes('unpaid') && !lower.includes('late')) ||
+                lower.includes('in stock')
+              ) {
                 hook.cell.styles.textColor = SUCCESS_RGB;
+              } else if (lower.includes('low stock') || lower.includes('partial')) {
+                hook.cell.styles.textColor = WARN_TEXT_RGB;
               } else if (
                 lower.includes('unpaid') ||
                 lower.includes('overdue') ||
@@ -241,6 +262,15 @@ export async function exportFullSystemPdf(
             hook.cell.styles.textColor = TEXT_LIGHT_RGB;
             hook.cell.styles.fontStyle = 'italic';
           }
+        }
+      },
+      didDrawCell: (hook) => {
+        if (hook.section !== 'body' || rows.length === 0) return;
+        const isTotals = hasTotals && hook.row.index === body.length - 1;
+        if (isTotals) return;
+        const raw = rows[hook.row.index]?.[hook.column.index];
+        if (raw && typeof raw === 'object' && 'url' in raw && raw.url) {
+          doc.link(hook.cell.x, hook.cell.y, hook.cell.width, hook.cell.height, { url: raw.url });
         }
       },
     });
@@ -588,79 +618,105 @@ export async function exportFullSystemPdf(
     const totProfit = data.filteredSales.reduce((a, s) => a + s.profit, 0);
     drawDataTable(
       [
-        { header: 'Date', kind: 'date', weight: 9.5 },
-        { header: 'ID', kind: 'text', weight: 7.5 },
-        { header: 'Product Name', kind: 'text', weight: 17 },
-        { header: 'Category', kind: 'text', weight: 9 },
-        { header: 'Method', kind: 'text', weight: 9.5 },
+        { header: 'Date', kind: 'date', weight: 8.5 },
+        { header: 'Invoice No', kind: 'text', weight: 9 },
+        { header: 'Customer', kind: 'text', weight: 10 },
+        { header: 'Product Name', kind: 'text', weight: 14.5 },
         { header: 'Qty', kind: 'number', weight: 4.5 },
-        { header: 'Buy', kind: 'currency', weight: 8 },
-        { header: 'Sell', kind: 'currency', weight: 8 },
-        { header: 'Disc.', kind: 'currency', weight: 7 },
-        { header: 'Total', kind: 'currency', weight: 9 },
+        { header: 'Cost', kind: 'currency', weight: 7.5 },
+        { header: 'Sale', kind: 'currency', weight: 7.5 },
+        { header: 'Disc.', kind: 'currency', weight: 6.5 },
+        { header: 'Total', kind: 'currency', weight: 8.5 },
         { header: 'Profit', kind: 'currency', weight: 8 },
-        { header: 'Mgn%', kind: 'percent', weight: 5.5 },
+        { header: 'Method', kind: 'text', weight: 9 },
+        { header: 'Status', kind: 'status', weight: 6.5 },
       ],
-      data.filteredSales.map((s) => {
-        const prod = data.productById.get(s.productId);
-        const m = s.totalAmount > 0 ? (s.profit / s.totalAmount) * 100 : 0;
-        return [
-          formatDisplayDate(s.saleDate),
-          s.id.slice(-6),
-          s.productName,
-          prod?.category || 'General',
-          s.paymentMethod,
-          s.quantity,
-          s.buyPrice,
-          s.sellPrice,
-          s.discount || 0,
-          s.totalAmount,
-          s.profit,
-          m,
-        ];
-      }),
-      ['TOTAL', `${data.filteredSales.length}`, '', '', '', totQty, '', '', totDisc, totAmt, totProfit, totAmt > 0 ? (totProfit / totAmt) * 100 : 0],
+      data.filteredSales.map((s) => [
+        formatDisplayDate(s.saleDate),
+        s.invoiceNo || `INV-${s.id.slice(-6).toUpperCase()}`,
+        s.customerName || 'Walk-in',
+        s.productName,
+        s.quantity,
+        s.buyPrice,
+        s.sellPrice,
+        s.discount || 0,
+        s.totalAmount,
+        s.profit,
+        s.paymentMethod,
+        'Paid',
+      ]),
+      ['TOTAL', `${data.filteredSales.length} Order(s)`, '', '', totQty, '', '', totDisc, totAmt, totProfit, '', ''],
       'No sales orders found for the selected date range.',
       marginX,
       contentW,
-      7
+      6.7
     );
   }
 
+  const pdfStockBg = (statusIdx: number) => (row: PdfCellInput[]): [number, number, number] | null => {
+    const t = String(row[statusIdx] ?? '').toLowerCase();
+    if (t.includes('out of stock')) return OUT_STOCK_RGB;
+    if (t.includes('low stock')) return LOW_STOCK_RGB;
+    return null;
+  };
+
   // =========================================================================
-  // SECTION 4: PRODUCTS
+  // SECTION 4: PRODUCTS (Item-by-Item Details)
   // =========================================================================
   if (sections.products) {
     if (y > 90) {
       doc.addPage();
       y = 44;
     }
-    drawSectionHeading('4. PRODUCTS CATALOG', `${data.allProducts.length} product(s)`);
-    const totalStock = data.allProducts.reduce((a, p) => a + p.stock, 0);
-    const avgMargin =
-      data.allProducts.length > 0
-        ? data.allProducts.reduce((a, p) => a + (p.sellPrice > 0 ? ((p.sellPrice - p.buyPrice) / p.sellPrice) * 100 : 0), 0) / data.allProducts.length
-        : 0;
+    drawSectionHeading('4. PRODUCTS CATALOG (ITEM-BY-ITEM)', `${data.allProducts.length} product(s)`);
+    const totQty = data.allProducts.reduce((a, p) => a + p.stock + (data.stockSoldByProduct.get(p.id) ?? 0), 0);
+    const totSold = data.allProducts.reduce((a, p) => a + (data.stockSoldByProduct.get(p.id) ?? 0), 0);
+    const totRem = data.allProducts.reduce((a, p) => a + p.stock, 0);
+    const totCostVal = data.allProducts.reduce((a, p) => a + p.buyPrice * p.stock, 0);
+    const totSaleVal = data.allProducts.reduce((a, p) => a + p.sellPrice * p.stock, 0);
     drawDataTable(
       [
-        { header: 'SKU', kind: 'text', weight: 10 },
-        { header: 'Product Name', kind: 'text', weight: 23 },
-        { header: 'Category', kind: 'text', weight: 12 },
-        { header: 'Buy Price', kind: 'currency', weight: 10 },
-        { header: 'Sell Price', kind: 'currency', weight: 10 },
-        { header: 'Unit Profit', kind: 'currency', weight: 10 },
-        { header: 'Margin %', kind: 'percent', weight: 7.5 },
-        { header: 'Stock', kind: 'number', weight: 6 },
-        { header: 'Reorder', kind: 'number', weight: 6 },
-        { header: 'Status', kind: 'status', weight: 9.5 },
+        { header: 'Product Name', kind: 'text', weight: 15 },
+        { header: 'Category', kind: 'text', weight: 8 },
+        { header: 'SKU', kind: 'text', weight: 7.5 },
+        { header: 'Cost', kind: 'currency', weight: 7 },
+        { header: 'Sale', kind: 'currency', weight: 7 },
+        { header: 'Profit/Item', kind: 'currency', weight: 7.5 },
+        { header: 'Total Qty', kind: 'number', weight: 5.5 },
+        { header: 'Sold', kind: 'number', weight: 4.5 },
+        { header: 'Left', kind: 'number', weight: 4.5 },
+        { header: 'Val (Cost)', kind: 'currency', weight: 8.5 },
+        { header: 'Val (Sale)', kind: 'currency', weight: 8.5 },
+        { header: 'Status', kind: 'status', weight: 7.5 },
+        { header: 'Vendor', kind: 'text', weight: 9 },
       ],
       data.allProducts.map((p) => {
         const up = p.sellPrice - p.buyPrice;
-        const m = p.sellPrice > 0 ? (up / p.sellPrice) * 100 : 0;
-        const status = p.stock <= 0 ? 'Out of Stock' : p.stock <= p.reorderThreshold ? 'Low Stock' : 'In Stock';
-        return [p.sku, p.name, p.category, p.buyPrice, p.sellPrice, up, m, p.stock, p.reorderThreshold, status];
+        const sold = data.stockSoldByProduct.get(p.id) ?? 0;
+        const rem = p.stock;
+        const status = rem <= 0 ? 'Out of Stock' : rem <= p.reorderThreshold ? 'Low Stock' : 'In Stock';
+        return [
+          p.name,
+          p.category,
+          p.sku,
+          p.buyPrice,
+          p.sellPrice,
+          up,
+          rem + sold,
+          sold,
+          rem,
+          p.buyPrice * rem,
+          p.sellPrice * rem,
+          status,
+          p.vendorName || '—',
+        ];
       }),
-      ['TOTAL', `${data.allProducts.length} Product(s)`, '', '', '', '', avgMargin, totalStock, '', '']
+      [`TOTAL (${data.allProducts.length})`, '', '', '', '', '', totQty, totSold, totRem, totCostVal, totSaleVal, '', ''],
+      'No products found.',
+      marginX,
+      contentW,
+      6.4,
+      pdfStockBg(11)
     );
   }
 
@@ -673,26 +729,46 @@ export async function exportFullSystemPdf(
       y = 44;
     }
     drawSectionHeading('5. VENDORS & PAYABLES', `${data.allVendors.length} vendor(s)`);
+    const totSupplied = data.allVendors.reduce(
+      (a, v) => a + (data.productCountByVendor.get(v.vendorName.trim().toLowerCase()) ?? 0),
+      0
+    );
     const totBilled = data.allVendors.reduce((a, v) => a + v.totalAmount, 0);
     const totPaid = data.allVendors.reduce((a, v) => a + v.paidAmount, 0);
     const totRem = Math.max(0, totBilled - totPaid);
     drawDataTable(
       [
-        { header: 'Due Date', kind: 'date', weight: 11 },
-        { header: 'Vendor Name', kind: 'text', weight: 19 },
-        { header: 'Item / Description', kind: 'text', weight: 25 },
-        { header: 'Total Amount', kind: 'currency', weight: 12 },
-        { header: 'Paid Amount', kind: 'currency', weight: 11 },
-        { header: 'Remaining', kind: 'currency', weight: 11 },
-        { header: '% Paid', kind: 'percent', weight: 7 },
-        { header: 'Status', kind: 'status', weight: 9 },
+        { header: 'Vendor Name', kind: 'text', weight: 16 },
+        { header: 'Phone', kind: 'text', weight: 10 },
+        { header: 'Address', kind: 'text', weight: 14 },
+        { header: 'Products', kind: 'number', weight: 6.5 },
+        { header: 'Total Amount', kind: 'currency', weight: 11 },
+        { header: 'Paid Amount', kind: 'currency', weight: 10.5 },
+        { header: 'Pending', kind: 'currency', weight: 10.5 },
+        { header: 'Last Payment', kind: 'date', weight: 10 },
+        { header: 'Status', kind: 'status', weight: 8 },
       ],
       data.allVendors.map((v) => {
         const rem = Math.max(0, v.totalAmount - v.paidAmount);
-        const pct = v.totalAmount > 0 ? (v.paidAmount / v.totalAmount) * 100 : 0;
-        return [formatDisplayDate(v.dueDate), v.vendorName, v.itemDescription, v.totalAmount, v.paidAmount, rem, pct, v.status];
+        const prodCount = data.productCountByVendor.get(v.vendorName.trim().toLowerCase()) ?? 0;
+        const lastPay = data.lastPaymentByVendor.get(v.id);
+        return [
+          v.vendorName,
+          v.phone || '—',
+          v.address || '—',
+          prodCount,
+          v.totalAmount,
+          v.paidAmount,
+          rem,
+          lastPay ? formatDisplayDate(lastPay) : '—',
+          v.status,
+        ];
       }),
-      ['TOTAL', `${data.allVendors.length} Vendor(s)`, '', totBilled, totPaid, totRem, totBilled > 0 ? (totPaid / totBilled) * 100 : 0, '']
+      [`TOTAL (${data.allVendors.length})`, '', '', totSupplied, totBilled, totPaid, totRem, '', ''],
+      'No vendors found.',
+      marginX,
+      contentW,
+      6.9
     );
   }
 
@@ -708,22 +784,22 @@ export async function exportFullSystemPdf(
     const totPaid = data.filteredVendorPayments.reduce((a, p) => a + p.amount, 0);
     drawDataTable(
       [
-        { header: 'Payment Date', kind: 'date', weight: 13 },
-        { header: 'Payment ID', kind: 'text', weight: 13 },
+        { header: 'Date', kind: 'date', weight: 12 },
         { header: 'Vendor Name', kind: 'text', weight: 22 },
-        { header: 'Method', kind: 'text', weight: 14 },
         { header: 'Amount Paid', kind: 'currency', weight: 14 },
-        { header: 'Notes', kind: 'text', weight: 24 },
+        { header: 'Remaining Bal.', kind: 'currency', weight: 14 },
+        { header: 'Payment Method', kind: 'text', weight: 14 },
+        { header: 'Note', kind: 'text', weight: 24 },
       ],
       data.filteredVendorPayments.map((p) => [
         formatDisplayDate(p.paymentDate),
-        p.id.slice(-10),
         p.vendorName,
-        p.paymentMethod,
         p.amount,
+        p.remainingAfter,
+        p.paymentMethod,
         p.notes || '—',
       ]),
-      ['TOTAL', `${data.filteredVendorPayments.length} Payment(s)`, '', '', totPaid, '']
+      ['TOTAL', `${data.filteredVendorPayments.length} Payment(s)`, totPaid, data.kpis.totalVendorRemaining, '', '']
     );
   }
 
@@ -741,74 +817,28 @@ export async function exportFullSystemPdf(
     drawDataTable(
       [
         { header: 'Date', kind: 'date', weight: 9.5 },
-        { header: 'Deadline', kind: 'date', weight: 9.5 },
-        { header: 'Paid Date', kind: 'date', weight: 9.5 },
         { header: 'Category', kind: 'text', weight: 10 },
-        { header: 'Title', kind: 'text', weight: 19 },
-        { header: 'Method', kind: 'text', weight: 10 },
-        { header: 'Status', kind: 'status', weight: 8.5 },
-        { header: 'Amount', kind: 'currency', weight: 8.5 },
-        { header: 'Fine', kind: 'currency', weight: 7 },
-        { header: 'Total', kind: 'currency', weight: 8.5 },
+        { header: 'Description', kind: 'text', weight: 21 },
+        { header: 'Amount', kind: 'currency', weight: 9.5 },
+        { header: 'Paid To', kind: 'text', weight: 12 },
+        { header: 'Method', kind: 'text', weight: 10.5 },
+        { header: 'Status', kind: 'status', weight: 9 },
+        { header: 'Late Fine', kind: 'currency', weight: 8 },
+        { header: 'Total', kind: 'currency', weight: 10.5 },
       ],
       data.filteredExpenses.map((e) => [
         formatDisplayDate(e.date),
-        formatDisplayDate(e.deadline),
-        e.paidAtDate ? formatDisplayDate(e.paidAtDate) : '—',
         e.category,
-        e.title,
+        e.title + (e.notes ? ` (${e.notes})` : ''),
+        e.amount,
+        e.paidTo || '—',
         e.paymentMethod || '—',
         e.status,
-        e.amount,
         e.fineAmount || 0,
         e.amount + (e.fineAmount || 0),
       ]),
-      ['TOTAL', '', '', '', `${data.filteredExpenses.length} Expense(s)`, '', '', totAmt, totFine, totAmt + totFine],
+      ['TOTAL', '', `${data.filteredExpenses.length} Expense(s)`, totAmt, '', '', '', totFine, totAmt + totFine],
       'No expenses found for the selected date range.',
-      marginX,
-      contentW,
-      7.1
-    );
-  }
-
-  // =========================================================================
-  // SECTION 8: INVENTORY WITH STOCK
-  // =========================================================================
-  if (sections.inventory) {
-    if (y > 90) {
-      doc.addPage();
-      y = 44;
-    }
-    drawSectionHeading('8. INVENTORY WITH STOCK', `${data.allProducts.length} item(s)`);
-    const totStock = data.allProducts.reduce((a, p) => a + p.stock, 0);
-    const totCost = data.allProducts.reduce((a, p) => a + p.buyPrice * p.stock, 0);
-    const totRetail = data.allProducts.reduce((a, p) => a + p.sellPrice * p.stock, 0);
-    const totPot = totRetail - totCost;
-    drawDataTable(
-      [
-        { header: 'SKU', kind: 'text', weight: 8.5 },
-        { header: 'Product Name', kind: 'text', weight: 18 },
-        { header: 'Category', kind: 'text', weight: 9.5 },
-        { header: 'Stock', kind: 'number', weight: 5 },
-        { header: 'Reorder', kind: 'number', weight: 5.5 },
-        { header: 'Status', kind: 'status', weight: 8.5 },
-        { header: 'Buy', kind: 'currency', weight: 7.5 },
-        { header: 'Sell', kind: 'currency', weight: 7.5 },
-        { header: 'Cost Value', kind: 'currency', weight: 9 },
-        { header: 'Retail Value', kind: 'currency', weight: 9 },
-        { header: 'Pot. Profit', kind: 'currency', weight: 8.5 },
-        { header: 'Mgn%', kind: 'percent', weight: 5.5 },
-      ],
-      data.allProducts.map((p) => {
-        const cv = p.buyPrice * p.stock;
-        const rv = p.sellPrice * p.stock;
-        const pot = rv - cv;
-        const m = p.sellPrice > 0 ? ((p.sellPrice - p.buyPrice) / p.sellPrice) * 100 : 0;
-        const status = p.stock <= 0 ? 'Out of Stock' : p.stock <= p.reorderThreshold ? 'Low Stock' : 'In Stock';
-        return [p.sku, p.name, p.category, p.stock, p.reorderThreshold, status, p.buyPrice, p.sellPrice, cv, rv, pot, m];
-      }),
-      ['TOTAL', `${data.allProducts.length} Item(s)`, '', totStock, '', '', '', '', totCost, totRetail, totPot, totRetail > 0 ? (totPot / totRetail) * 100 : 0],
-      'No inventory products found.',
       marginX,
       contentW,
       7
@@ -816,14 +846,120 @@ export async function exportFullSystemPdf(
   }
 
   // =========================================================================
-  // SECTION 9: PROFIT & LOSS
+  // SECTION 8: BILLS & RECEIPTS (Clickable Cloudinary Image Links)
+  // =========================================================================
+  if (sections.bills) {
+    if (y > 90) {
+      doc.addPage();
+      y = 44;
+    }
+    drawSectionHeading('8. BILLS & RECEIPTS', `${data.billsList.length} bill(s)`);
+    const totAmt = data.billsList.reduce((a, b) => a + b.amount, 0);
+    const withImg = data.billsList.filter((b) => Boolean(b.imageUrl)).length;
+    drawDataTable(
+      [
+        { header: 'Date', kind: 'date', weight: 11 },
+        { header: 'Bill No', kind: 'text', weight: 13 },
+        { header: 'Vendor / Customer', kind: 'text', weight: 22 },
+        { header: 'Type', kind: 'text', weight: 14 },
+        { header: 'Amount', kind: 'currency', weight: 13 },
+        { header: 'Status', kind: 'status', weight: 10 },
+        { header: 'Bill Image Link', kind: 'link', weight: 17 },
+      ],
+      data.billsList.map((b) => {
+        const linkCell: PdfCellInput =
+          b.imageUrl && b.imageUrl.startsWith('http')
+            ? { text: 'View Bill', url: b.imageUrl }
+            : b.imageUrl
+            ? 'Embedded (Legacy)'
+            : '—';
+        return [
+          formatDisplayDate(b.date),
+          b.billNo,
+          b.party,
+          b.type,
+          b.amount,
+          b.status,
+          linkCell,
+        ];
+      }),
+      ['TOTAL', `${data.billsList.length} Bill(s)`, '', '', totAmt, '', `${withImg} Image(s)`]
+    );
+  }
+
+  // =========================================================================
+  // SECTION 9: INVENTORY WITH STOCK (Low Yellow / Out Red)
+  // =========================================================================
+  if (sections.inventory) {
+    if (y > 90) {
+      doc.addPage();
+      y = 44;
+    }
+    drawSectionHeading('9. INVENTORY WITH STOCK', `${data.allProducts.length} item(s)`);
+    const totQty = data.allProducts.reduce((a, p) => a + p.stock + (data.stockSoldByProduct.get(p.id) ?? 0), 0);
+    const totSold = data.allProducts.reduce((a, p) => a + (data.stockSoldByProduct.get(p.id) ?? 0), 0);
+    const totRem = data.allProducts.reduce((a, p) => a + p.stock, 0);
+    const totCost = data.allProducts.reduce((a, p) => a + p.buyPrice * p.stock, 0);
+    const totRetail = data.allProducts.reduce((a, p) => a + p.sellPrice * p.stock, 0);
+    const totPot = totRetail - totCost;
+    drawDataTable(
+      [
+        { header: 'SKU', kind: 'text', weight: 7.5 },
+        { header: 'Product Name', kind: 'text', weight: 15 },
+        { header: 'Vendor', kind: 'text', weight: 9.5 },
+        { header: 'Total Qty', kind: 'number', weight: 5 },
+        { header: 'Sold', kind: 'number', weight: 4.5 },
+        { header: 'Left', kind: 'number', weight: 4.5 },
+        { header: 'Status', kind: 'status', weight: 7.5 },
+        { header: 'Cost', kind: 'currency', weight: 7 },
+        { header: 'Sale', kind: 'currency', weight: 7 },
+        { header: 'Cost Val', kind: 'currency', weight: 8.5 },
+        { header: 'Sale Val', kind: 'currency', weight: 8.5 },
+        { header: 'Pot. Profit', kind: 'currency', weight: 8.5 },
+        { header: 'Mgn%', kind: 'percent', weight: 5 },
+      ],
+      data.allProducts.map((p) => {
+        const sold = data.stockSoldByProduct.get(p.id) ?? 0;
+        const rem = p.stock;
+        const cv = p.buyPrice * rem;
+        const rv = p.sellPrice * rem;
+        const pot = rv - cv;
+        const m = p.sellPrice > 0 ? ((p.sellPrice - p.buyPrice) / p.sellPrice) * 100 : 0;
+        const status = rem <= 0 ? 'Out of Stock' : rem <= p.reorderThreshold ? 'Low Stock' : 'In Stock';
+        return [
+          p.sku,
+          p.name,
+          p.vendorName || '—',
+          rem + sold,
+          sold,
+          rem,
+          status,
+          p.buyPrice,
+          p.sellPrice,
+          cv,
+          rv,
+          pot,
+          m,
+        ];
+      }),
+      ['TOTAL', `${data.allProducts.length} Item(s)`, '', totQty, totSold, totRem, '', '', '', totCost, totRetail, totPot, totRetail > 0 ? (totPot / totRetail) * 100 : 0],
+      'No inventory products found.',
+      marginX,
+      contentW,
+      6.4,
+      pdfStockBg(6)
+    );
+  }
+
+  // =========================================================================
+  // SECTION 10: PROFIT & LOSS
   // =========================================================================
   if (sections.pnl) {
     if (y > 90) {
       doc.addPage();
       y = 44;
     }
-    drawSectionHeading('9. PROFIT & LOSS STATEMENT', data.dateRange.label);
+    drawSectionHeading('10. PROFIT & LOSS STATEMENT', data.dateRange.label);
     const salesDenom = data.kpis.totalSales > 0 ? data.kpis.totalSales : 0;
     const pct = (v: number) => (salesDenom > 0 ? (v / salesDenom) * 100 : 0);
     const expRows: (string | number)[][] = data.expenseBreakdown.map((ec) => [

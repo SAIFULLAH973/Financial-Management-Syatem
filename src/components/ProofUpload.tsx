@@ -1,21 +1,28 @@
 import React, { useState } from 'react';
-import { UploadCloud, X, Eye, Loader2 } from 'lucide-react';
-import { compressImageFile } from '../utils/formatters';
+import { UploadCloud, X, Eye, Loader2, ExternalLink } from 'lucide-react';
+import {
+  CloudinaryFolder,
+  uploadImageToCloudinary,
+} from '../services/cloudinaryService';
+import { SafeImage } from './SafeImage';
 
 interface ProofUploadProps {
   label: string;
   value?: string;
+  folder?: CloudinaryFolder;
   required?: boolean;
-  onChange: (dataUrl: string | undefined) => void;
+  onChange: (imageUrl: string | undefined) => void;
 }
 
 export const ProofUpload: React.FC<ProofUploadProps> = ({
   label,
   value,
+  folder = 'bills',
   required = false,
   onChange,
 }) => {
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
 
@@ -24,17 +31,26 @@ export const ProofUpload: React.FC<ProofUploadProps> = ({
     if (!file) return;
     if (!file.type.startsWith('image/')) {
       setError('Please select a valid image (PNG/JPG/WebP).');
+      e.target.value = '';
       return;
     }
     setBusy(true);
+    setProgress(5);
     setError(null);
     try {
-      const compressed = await compressImageFile(file);
-      onChange(compressed);
-    } catch {
-      setError('Could not process image. Try another file.');
+      const secureUrl = await uploadImageToCloudinary(file, folder, (pct) => {
+        setProgress(pct);
+      });
+      onChange(secureUrl);
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : 'Could not upload image. Please check your connection and try again.';
+      setError(message);
     } finally {
       setBusy(false);
+      setProgress(0);
       e.target.value = '';
     }
   };
@@ -48,21 +64,35 @@ export const ProofUpload: React.FC<ProofUploadProps> = ({
       {value ? (
         <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-2.5">
           <div className="flex items-center gap-3 min-w-0">
-            <img
+            <SafeImage
               src={value}
               alt="Uploaded proof"
               className="w-11 h-11 rounded-lg object-cover border border-slate-200 shrink-0"
+              iconClassName="w-4 h-4 text-slate-400"
             />
-            <span className="text-[12.5px] font-semibold text-[#16A34A] truncate">
-              Image attached
-            </span>
+            <div className="min-w-0">
+              <span className="block text-[12.5px] font-semibold text-[#16A34A] truncate">
+                {value.startsWith('https://') ? 'Uploaded to Cloudinary' : 'Image attached'}
+              </span>
+              {value.startsWith('http') && (
+                <a
+                  href={value}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-[#0F766E] hover:underline"
+                >
+                  <span>Open link</span>
+                  <ExternalLink className="w-3 h-3" />
+                </a>
+              )}
+            </div>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={() => setPreviewOpen(true)}
               className="rounded-lg border border-slate-200 bg-white p-1.5 text-[#0F172A] hover:bg-slate-100 cursor-pointer"
-              title="Preview proof"
+              title="Preview image"
             >
               <Eye className="w-3.5 h-3.5" />
             </button>
@@ -70,42 +100,56 @@ export const ProofUpload: React.FC<ProofUploadProps> = ({
               type="button"
               onClick={() => onChange(undefined)}
               className="rounded-lg border border-red-100 bg-white p-1.5 text-[#DC2626] hover:bg-red-50 cursor-pointer"
-              title="Remove proof"
+              title="Remove image"
             >
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
       ) : (
-        <label className="flex items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-[#F8FAFC] px-3 py-3.5 text-[12.5px] font-medium text-[#64748B] hover:border-[#14B8A6] hover:bg-teal-50/40 hover:text-[#0F766E] transition-colors cursor-pointer">
+        <label className="block rounded-xl border border-dashed border-slate-300 bg-[#F8FAFC] px-3 py-3.5 text-[12.5px] font-medium text-[#64748B] hover:border-[#14B8A6] hover:bg-teal-50/40 hover:text-[#0F766E] transition-colors cursor-pointer">
           {busy ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin" />
-              <span>Compressing image...</span>
-            </>
+            <div className="space-y-2">
+              <div className="flex items-center justify-center gap-2 text-[#0F766E]">
+                <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                <span>Uploading... {progress}%</span>
+              </div>
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-teal-100">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-[#0F766E] to-[#14B8A6] transition-all duration-150"
+                  style={{ width: `${Math.max(8, progress)}%` }}
+                />
+              </div>
+            </div>
           ) : (
-            <>
-              <UploadCloud className="w-4 h-4" />
-              <span>Upload Screenshot / Receipt Image</span>
-            </>
+            <div className="flex items-center justify-center gap-2 text-center">
+              <UploadCloud className="w-4 h-4 shrink-0" />
+              <span>Upload Image (PNG / JPG / WebP)</span>
+            </div>
           )}
           <input
             type="file"
             accept="image/*"
+            disabled={busy}
             onChange={handleFile}
             className="sr-only"
           />
         </label>
       )}
 
-      {error && <p className="mt-1 text-[11.5px] text-[#DC2626]">{error}</p>}
+      {error && (
+        <p className="mt-1.5 text-[11.5px] leading-snug text-[#DC2626]">{error}</p>
+      )}
 
       {previewOpen && value && (
         <div
           className="fixed inset-0 z-[70] flex items-center justify-center bg-[#0F172A]/75 backdrop-blur-[2px] p-4"
           onClick={() => setPreviewOpen(false)}
         >
-          <div className="relative max-w-lg w-full bg-white rounded-2xl p-3 shadow-2xl">
+          <div
+            className="relative max-w-lg w-full bg-white rounded-2xl p-3 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
             <button
               type="button"
               onClick={() => setPreviewOpen(false)}
@@ -113,7 +157,13 @@ export const ProofUpload: React.FC<ProofUploadProps> = ({
             >
               <X className="w-4 h-4" />
             </button>
-            <img src={value} alt="Proof preview" className="w-full max-h-[75vh] object-contain rounded-xl" />
+            <SafeImage
+              src={value}
+              alt="Image preview"
+              className="w-full max-h-[75vh] object-contain rounded-xl"
+              fallbackClassName="w-full h-52 rounded-xl"
+              iconClassName="w-10 h-10 text-slate-400"
+            />
           </div>
         </div>
       )}
@@ -152,14 +202,30 @@ export const ProofLightboxButton: React.FC<{ dataUrl: string; label?: string }> 
             >
               <X className="w-4 h-4" />
             </button>
-            <img
+            <SafeImage
               src={dataUrl}
               alt="Payment proof"
               className="w-full max-h-[75vh] object-contain rounded-xl"
+              fallbackClassName="w-full h-52 rounded-xl"
+              iconClassName="w-10 h-10 text-slate-400"
             />
+            {dataUrl.startsWith('http') && (
+              <div className="mt-2 flex justify-end">
+                <a
+                  href={dataUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#0F766E] hover:underline"
+                >
+                  <span>Open Original</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
+            )}
           </div>
         </div>
       )}
     </>
   );
 };
+

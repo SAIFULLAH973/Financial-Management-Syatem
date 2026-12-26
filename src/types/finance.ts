@@ -47,6 +47,8 @@ export interface ProductRecord {
   sellPrice: number;
   stock: number;
   reorderThreshold: number;
+  imageUrl?: string;
+  vendorName?: string;
   createdAt?: unknown;
   updatedAt?: unknown;
 }
@@ -63,6 +65,8 @@ export interface CashSaleRecord {
   totalAmount: number;
   profit: number;
   paymentMethod: PaymentMethod;
+  invoiceNo?: string;
+  customerName?: string;
   proofImage?: string;
   notes?: string;
   saleDate: string; // YYYY-MM-DD
@@ -81,6 +85,8 @@ export interface ExpenseRecord {
   status: ExpenseStatus;
   paymentMethod?: PaymentMethod;
   paidAtDate?: string;
+  billNo?: string;
+  paidTo?: string;
   proofImage?: string;
   notes?: string;
   createdAt?: unknown;
@@ -92,6 +98,8 @@ export interface VendorRecord {
   ownerId: string;
   vendorName: string;
   itemDescription: string;
+  phone?: string;
+  address?: string;
   totalAmount: number;
   paidAmount: number;
   dueDate: string; // YYYY-MM-DD

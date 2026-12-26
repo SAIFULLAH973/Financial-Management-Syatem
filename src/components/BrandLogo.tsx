@@ -1,4 +1,8 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import {
+  DEFAULT_BRAND_LOGO_FALLBACK,
+  DEFAULT_BRAND_LOGO_URL,
+} from '../services/cloudinaryService';
 
 interface BrandLogoProps {
   businessName?: string;
@@ -15,17 +19,36 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   tone = 'dark',
   subtitle,
 }) => {
-  const size = compact ? 30 : 36;
+  const size = compact ? 30 : 38;
   const isLight = tone === 'light';
+  const [fallbackStep, setFallbackStep] = useState<0 | 1 | 2>(0);
+
+  const primarySrc = (logoDataUrl || '').trim() || DEFAULT_BRAND_LOGO_URL;
+
+  useEffect(() => {
+    setFallbackStep(0);
+  }, [primarySrc]);
+
+  const activeSrc =
+    fallbackStep === 0
+      ? primarySrc
+      : fallbackStep === 1 && primarySrc !== DEFAULT_BRAND_LOGO_FALLBACK
+      ? DEFAULT_BRAND_LOGO_FALLBACK
+      : null;
 
   return (
-    <div className="flex items-center gap-3 select-none min-w-0">
-      {logoDataUrl ? (
+    <div className="flex items-center gap-2.5 sm:gap-3 select-none min-w-0 max-w-full">
+      {activeSrc ? (
         <img
-          src={logoDataUrl}
-          alt={businessName}
+          src={activeSrc}
+          alt={businessName || 'BrandKrafte'}
+          onError={() =>
+            setFallbackStep((prev) =>
+              prev === 0 && primarySrc !== DEFAULT_BRAND_LOGO_FALLBACK ? 1 : 2
+            )
+          }
           style={{ width: size, height: size }}
-          className="rounded-xl object-cover border border-white/15 shrink-0 shadow-sm"
+          className="rounded-xl object-contain p-0.5 border border-slate-200/70 shrink-0 shadow-sm bg-white"
         />
       ) : (
         <svg
